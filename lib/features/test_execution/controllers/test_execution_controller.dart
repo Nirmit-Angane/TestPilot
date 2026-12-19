@@ -1,0 +1,421 @@
+import 'dart:async';
+
+import 'package:get/get.dart';
+
+import '../../../core/database/testpilot_database.dart';
+import '../../../core/models/qa_models.dart';
+import '../../../core/services/native_bridge_service.dart';
+
+/// Coordinates real native test execution via `testpilot/native` &
+/// `testpilot/events` and persists session outcomes to SQLite.
+class TestExecutionController extends GetxController {
+  TestExecutionController({
+    required this.nativeBridge,
+    required this.database,
+  });
+
+  final NativeBridgeService nativeBridge;
+  final TestPilotDatabase database;
+
+  final RxBool isRunning = false.obs;
+  final RxBool isPaused = false.obs;
+  final RxBool isRecording = false.obs;
+  final RxBool isDemoMode = false.obs;
+  final RxString sessionId = ''.obs;
+  final RxString sessionStatus = 'Idle'.obs;
+  final RxString targetAppName = ''.obs;
+  final RxString currentScreen = '—'.obs;
+  final RxString currentAction = ''.obs;
+  final RxInt completedSteps = 0.obs;
+  final RxInt completedTestCases = 0.obs;
+  final RxInt failedTestCases = 0.obs;
+  final RxInt discoveredBugs = 0.obs;
+  final RxInt elapsedSeconds = 0.obs;
+  final RxnString errorMessage = RxnString();
+
+  final RxList<TestStep> timelineSteps = <TestStep>[].obs;
+  final RxList<BugReport> bugs = <BugReport>[].obs;
+  final RxList<TestEvidence> evidence = <TestEvidence>[].obs;
+
+  StreamSubscription<NativeEvent>? _eventSub;
+  Timer? _elapsedTimer;
+  TestSession? _activeSession;
+
+  TestSession? get activeSession => _activeSession;
+
+  @override
+  void onClose() {
+    _eventSub?.cancel();
+    _elapsedTimer?.cancel();
+    super.onClose();
+  }
+
+  /// Starts a real native test session over `testpilot/native` and subscribes
+  /// to `testpilot/events`. Never fakes native success if the plugin fails.
+  Future<void> startTestSession({
+    ApkMetadata? app,
+    String objective = '',
+    TestDepth depth = TestDepth.quick,
+    List<TestCategory> categories = const <TestCategory>[],
+    List<TestScenario> scenarios = const <TestScenario>[],
+    String additionalInstructions = '',
+  }) async {
+    final resolvedApp = app ??
+        const ApkMetadata(
+          filePath: '',
+          fileSizeBytes: 0,
+          appName: 'Target App',
+          packageName: 'com.example.target',
+          versionName: '1.0.0',
+          versionCode: 1,
+          minSdk: 30,
+          isInstalled: false,
+        );
+
+    final id = 'sess_${DateTime.now().millisecondsSinceEpoch}';
+    _resetState(id: id, appName: resolvedApp.appName, demo: false);
+
+    _activeSession = TestSession(
+      id: id,
+      app: resolvedApp,
+      objective: objective,
+      depth: depth,
+      categories: categories,
+      additionalInstructions: additionalInstructions,
+      environment: 'Android API 30+',
+      status: 'running',
+      startedAt: DateTime.now(),
+      scenarios: scenarios,
+      steps: const <TestStep>[],
+      bugs: const <BugReport>[],
+      evidence: const <TestEvidence>[],
+      isDemoMode: false,
+    );
+
+    _listenToNativeEvents();
+
+    try {
+      await nativeBridge.startTestSession(<String, Object?>{
+        'sessionId': id,
+        'packageName': resolvedApp.packageName,
+        'objective': objective,
+        'maxSteps': depth.maxSteps,
+      });
+      isRunning.value = true;
+      sessionStatus.value = 'Running';
+      _startClock();
+      _appendTimelineStep(
+        action: 'Test session started',
+        screenName: 'TestPilot',
+        status: 'started',
+      );
+    } on NativeBridgeException catch (e) {
+      await _eventSub?.cancel();
+      isRunning.value = false;
+      sessionStatus.value = 'Backend unavailable';
+      errorMessage.value = e.message;
+    }
+  }
+
+  /// Clearly labelled demo execution mode for UI verification without a phone.
+  Future<void> startDemoSession({
+    required ApkMetadata app,
+    required String objective,
+    required TestDepth depth,
+    required List<TestCategory> categories,
+    required List<TestScenario> scenarios,
+  }) async {
+    final id = 'demo_${DateTime.now().millisecondsSinceEpoch}';
+    _resetState(id: id, appName: app.appName, demo: true);
+    isRunning.value = true;
+    isRecording.value = true;
+    sessionStatus.value = 'Running (Demo)';
+    _startClock();
+
+    _activeSession = TestSession(
+      id: id,
+      app: app,
+      objective: objective,
+      depth: depth,
+      categories: categories,
+      environment: 'Demo Mode (Simulated Events)',
+      status: 'running',
+      startedAt: DateTime.now(),
+      scenarios: scenarios,
+      steps: const <TestStep>[],
+      bugs: const <BugReport>[],
+      evidence: const <TestEvidence>[],
+      isDemoMode: true,
+    );
+
+    handleNativeEvent(
+      NativeEvent(
+        type: 'session_started',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+        sessionId: id,
+        screenName: 'Launcher',
+        action: 'Test session started',
+      ),
+    );
+    handleNativeEvent(
+      NativeEvent(
+        type: 'foreground_app_changed',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+        sessionId: id,
+        screenName: 'Login',
+        packageName: app.packageName,
+        action: 'Application launched',
+      ),
+    );
+    handleNativeEvent(
+      NativeEvent(
+        type: 'crash_detected',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+        sessionId: id,
+        screenName: 'Create account',
+        action: 'Tapped Continue with 70-char name',
+        message: '${app.appName} keeps stopping (SQLiteConstraintException)',
+      ),
+    );
+    await _persistSessionSnapshot('completed');
+    isRunning.value = false;
+    isRecording.value = false;
+    sessionStatus.value = 'Completed (Demo)';
+    _elapsedTimer?.cancel();
+  }
+
+  Future<void> pauseTestSession() async {
+    if (!isRunning.value || isPaused.value) return;
+    isPaused.value = true;
+    sessionStatus.value = 'Paused';
+    _appendTimelineStep(
+      action: 'Test session paused by tester',
+      screenName: currentScreen.value,
+      status: 'warning',
+    );
+  }
+
+  Future<void> resumeTestSession() async {
+    if (!isRunning.value || !isPaused.value) return;
+    isPaused.value = false;
+    sessionStatus.value = isDemoMode.value ? 'Running (Demo)' : 'Running';
+    _appendTimelineStep(
+      action: 'Test session resumed',
+      screenName: currentScreen.value,
+      status: 'started',
+    );
+  }
+
+  Future<void> stopTestSession() async {
+    _elapsedTimer?.cancel();
+    if (!isDemoMode.value && sessionId.value.isNotEmpty) {
+      try {
+        await nativeBridge.stopTestSession(sessionId.value);
+      } on NativeBridgeException {
+        // Native handler may not be registered in Phase 0/host environment.
+      }
+    }
+    await _eventSub?.cancel();
+    isRunning.value = false;
+    isPaused.value = false;
+    isRecording.value = false;
+    sessionStatus.value = 'Stopped';
+    _appendTimelineStep(
+      action: 'Test session stopped',
+      screenName: currentScreen.value,
+      status: 'passed',
+    );
+    await _persistSessionSnapshot('stopped');
+  }
+
+  /// Processes an incoming [NativeEvent] from `EventChannel("testpilot/events")`.
+  void handleNativeEvent(NativeEvent event) {
+    if (event.screenName.isNotEmpty) {
+      currentScreen.value = event.screenName;
+    }
+
+    switch (event.type) {
+      case 'session_started':
+        sessionStatus.value = isDemoMode.value ? 'Running (Demo)' : 'Running';
+        _appendTimelineStep(
+          action: event.action.isNotEmpty ? event.action : 'Test session started',
+          screenName: event.screenName,
+          status: 'started',
+        );
+      case 'screen_changed':
+      case 'window_changed':
+      case 'foreground_app_changed':
+        _appendTimelineStep(
+          action: event.action.isNotEmpty
+              ? event.action
+              : '${event.screenName} screen detected',
+          screenName: event.screenName,
+          status: 'passed',
+          screenshotPath: event.screenshotPath,
+        );
+      case 'action_result':
+        final ok = event.payload['success'] != false;
+        if (ok) {
+          completedTestCases.value += 1;
+        } else {
+          failedTestCases.value += 1;
+        }
+        _appendTimelineStep(
+          action: event.action,
+          screenName: event.screenName,
+          status: ok ? 'passed' : 'failed',
+          detail: event.message,
+          screenshotPath: event.screenshotPath,
+        );
+      case 'crash_detected':
+      case 'anr_detected':
+        failedTestCases.value += 1;
+        final isCrash = event.type == 'crash_detected';
+        final bug = BugReport(
+          id: 'bug_${bugs.length + 1}',
+          title: isCrash
+              ? 'App crash on ${event.screenName}'
+              : 'ANR freeze on ${event.screenName}',
+          description: event.message.isNotEmpty
+              ? event.message
+              : 'Unexpected runtime failure detected by Android backend.',
+          severity: isCrash ? 'Critical' : 'High',
+          screenName: event.screenName.isNotEmpty ? event.screenName : 'Unknown',
+          reproductionSteps: timelineSteps
+              .map((TestStep s) => s.action)
+              .toList(),
+          expectedResult: 'Application remains responsive without crashing.',
+          actualResult: event.message,
+          screenshotPath: event.screenshotPath,
+          videoTimestamp: elapsedSeconds.value.toDouble(),
+          confidence: 0.95,
+          verificationStatus: VerificationStatus.confirmedFailure.label,
+        );
+        bugs.add(bug);
+        discoveredBugs.value = bugs.length;
+        _appendTimelineStep(
+          action: event.action.isNotEmpty
+              ? event.action
+              : 'Unexpected response detected',
+          screenName: event.screenName,
+          status: 'failed',
+          detail: event.message,
+          screenshotPath: event.screenshotPath,
+        );
+        if (event.screenshotPath != null) {
+          evidence.add(
+            TestEvidence(
+              id: 'ev_${evidence.length + 1}',
+              sessionId: sessionId.value,
+              bugId: bug.id,
+              kind: 'screenshot',
+              filePath: event.screenshotPath!,
+              timestampSeconds: elapsedSeconds.value,
+              caption: bug.title,
+            ),
+          );
+        }
+      case 'recording_status':
+        isRecording.value = event.payload['recording'] == true;
+      case 'session_completed':
+        isRunning.value = false;
+        isRecording.value = false;
+        sessionStatus.value = 'Completed';
+        _elapsedTimer?.cancel();
+        _persistSessionSnapshot('completed');
+    }
+  }
+
+  void _listenToNativeEvents() {
+    _eventSub?.cancel();
+    _eventSub = nativeBridge.nativeEvents.listen(
+      handleNativeEvent,
+      onError: (Object error) {
+        errorMessage.value = error.toString();
+      },
+    );
+  }
+
+  void _startClock() {
+    _elapsedTimer?.cancel();
+    _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (isRunning.value && !isPaused.value) {
+        elapsedSeconds.value += 1;
+      }
+    });
+  }
+
+  void _resetState({
+    required String id,
+    required String appName,
+    required bool demo,
+  }) {
+    sessionId.value = id;
+    targetAppName.value = appName;
+    isDemoMode.value = demo;
+    isPaused.value = false;
+    isRecording.value = false;
+    currentScreen.value = '—';
+    currentAction.value = '';
+    completedSteps.value = 0;
+    completedTestCases.value = 0;
+    failedTestCases.value = 0;
+    discoveredBugs.value = 0;
+    elapsedSeconds.value = 0;
+    errorMessage.value = null;
+    timelineSteps.clear();
+    bugs.clear();
+    evidence.clear();
+  }
+
+  void _appendTimelineStep({
+    required String action,
+    required String screenName,
+    required String status,
+    String detail = '',
+    String? screenshotPath,
+  }) {
+    completedSteps.value += 1;
+    currentAction.value = action;
+    timelineSteps.add(
+      TestStep(
+        id: 'step_${completedSteps.value}',
+        sessionId: sessionId.value,
+        stepNumber: completedSteps.value,
+        action: action,
+        screenName: screenName,
+        status: status,
+        timestampSeconds: elapsedSeconds.value,
+        detail: detail,
+        screenshotPath: screenshotPath,
+      ),
+    );
+  }
+
+  Future<void> _persistSessionSnapshot(String finalStatus) async {
+    final base = _activeSession;
+    if (base == null) return;
+    _activeSession = TestSession(
+      id: base.id,
+      app: base.app,
+      objective: base.objective,
+      depth: base.depth,
+      categories: base.categories,
+      additionalInstructions: base.additionalInstructions,
+      environment: base.environment,
+      status: finalStatus,
+      startedAt: base.startedAt,
+      endedAt: DateTime.now(),
+      scenarios: base.scenarios,
+      steps: timelineSteps.toList(),
+      bugs: bugs.toList(),
+      evidence: evidence.toList(),
+      isDemoMode: base.isDemoMode,
+    );
+    try {
+      await database.saveSession(_activeSession!);
+    } on Exception {
+      // Ignore DB persistence errors if running in unmocked unit tests.
+    }
+  }
+}
