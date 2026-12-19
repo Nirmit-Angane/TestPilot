@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/services/storage_service.dart';
 import '../../core/services/testpilot_state_service.dart';
+import '../ai_planner/services/groq_ai_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -215,6 +217,10 @@ class SettingsScreen extends StatelessWidget {
                     label: 'Permissions setup',
                     onTap: () => Get.toNamed<void>(AppRoutes.permissions),
                   ),
+                  _SettingsTile(
+                    label: 'Developer AI key (Temp Groq)',
+                    onTap: () => _showGroqKeyDialog(context),
+                  ),
                 ],
               ),
             ),
@@ -236,6 +242,75 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _showGroqKeyDialog(BuildContext context) async {
+    final storage = Get.isRegistered<StorageService>()
+        ? Get.find<StorageService>()
+        : null;
+    final existing = await storage?.secureStorage.read(
+      key: GroqAiProvider.secureStorageKey,
+    );
+    if (!context.mounted) return;
+    final controller = TextEditingController(text: existing ?? '');
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface2,
+          title: const Text('Temporary Groq AI Key'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Stored only in Android Keystore (flutter_secure_storage) for temporary cloud vision/planning tests.',
+                style: AppTypography.caption,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: controller,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  hintText: 'gsk_...',
+                  labelText: 'Groq API Key',
+                ),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () async {
+                await storage?.secureStorage.delete(
+                  key: GroqAiProvider.secureStorageKey,
+                );
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              child: const Text('Clear'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final val = controller.text.trim();
+                if (val.isNotEmpty) {
+                  await storage?.secureStorage.write(
+                    key: GroqAiProvider.secureStorageKey,
+                    value: val,
+                  );
+                }
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
   }
 }
 

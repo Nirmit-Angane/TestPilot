@@ -7,19 +7,15 @@ import android.provider.Settings
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 /**
  * Handles Flutter-to-Android platform channel communication (`testpilot/native`
  * and `testpilot/events`).
- *
- * Phase A2 implements APK inspection/installation, app launching, and the
- * AccessibilityService vertical slice (`isServiceEnabled`, `setTarget`,
- * `getScreen`, `performAction`, `tapAt`, `globalAction`, `waitForIdle`).
- * Recording and session foreground service methods remain `notImplemented()`
- * until Phase B/C.
  */
 class NativeBridgeHandler(
     private val applicationContext: Context,
+    private val activity: MainActivity? = null,
 ) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
 
     companion object {
@@ -47,6 +43,7 @@ class NativeBridgeHandler(
         const val METHOD_CAPTURE_SCREENSHOT = "captureScreenshot"
         const val METHOD_START_TEST_SESSION = "startTestSession"
         const val METHOD_STOP_TEST_SESSION = "stopTestSession"
+        const val METHOD_TRIM_CLIP = "trimClip"
     }
 
     private var eventSink: EventChannel.EventSink? = null
@@ -258,11 +255,67 @@ class NativeBridgeHandler(
                 result.success(null)
             }
 
-            // Phase C capabilities intentionally left unimplemented until recording phase.
-            METHOD_START_RECORDING,
-            METHOD_STOP_RECORDING,
-            METHOD_CHECK_RECORDING_PERMISSION,
-            METHOD_CAPTURE_SCREENSHOT -> result.notImplemented()
+            METHOD_CAPTURE_SCREENSHOT -> {
+                val service = TestPilotAccessibilityService.instance
+                if (service == null) {
+                    result.error(
+                        "service_not_connected",
+                        "TestPilot AccessibilityService is not enabled or connected.",
+                        null,
+                    )
+                    return
+                }
+                service.captureScreenshot { path, errorCode ->
+                    if (path != null) {
+                        result.success(path)
+                    } else {
+                        result.error(errorCode ?: "screenshot_failed", "Screenshot capture failed ($errorCode)", null)
+                    }
+                }
+            }
+
+            METHOD_CHECK_RECORDING_PERMISSION -> {
+                result.success(RecorderService.hasConsent() || RecorderService.isRecording)
+            }
+
+            METHOD_START_RECORDING -> {
+                val customPath = call.argument<String>("outputPath")
+                val outPath = if (!customPath.isNullOrBlank()) {
+                    customPath
+                } else {
+                    val dir = File(applicationContext.filesDir, "evidence/videos").apply { mkdirs() }
+                    File(dir, "session_${System.currentTimeMillis()}.mp4").absolutePath
+                }
+                if (RecorderService.hasConsent()) {
+                    RecorderService.start(applicationContext, outPath)
+                    result.success(null)
+                } else if (activity != null) {
+                    activity.requestRecordingConsentAndStart(outPath, result)
+                } else {
+                    result.error("no_activity", "Activity unavailable for MediaProjection consent", null)
+                }
+            }
+
+            METHOD_STOP_RECORDING -> {
+                result.success(RecorderService.stop(applicationContext))
+            }
+
+            METHOD_TRIM_CLIP -> {
+                val videoPath = call.argument<String>("videoPath")
+                val outputPath = call.argument<String>("outputPath")
+                val startMs = call.argument<Number>("startMs")?.toLong() ?: 0L
+                val endMs = call.argument<Number>("endMs")?.toLong() ?: 0L
+                if (videoPath.isNullOrBlank() || outputPath.isNullOrBlank()) {
+                    result.error("invalid_args", "videoPath and outputPath are required", null)
+                    return
+                }
+                Thread {
+                    val trimmed = ClipTrimmer.trimClip(videoPath, startMs, endMs, outputPath)
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        result.success(trimmed)
+                    }
+                }.start()
+            }
 
             else -> result.notImplemented()
         }

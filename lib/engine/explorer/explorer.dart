@@ -9,6 +9,8 @@ class ProposedAction {
     required this.actionType,
     required this.reason,
     this.element,
+    this.tapX,
+    this.tapY,
     this.text,
     this.direction,
     this.globalActionCode,
@@ -17,6 +19,8 @@ class ProposedAction {
   final ExplorerActionType actionType;
   final String reason;
   final ElementRef? element;
+  final double? tapX;
+  final double? tapY;
   final String? text;
   final String? direction;
   final int? globalActionCode;
@@ -24,6 +28,9 @@ class ProposedAction {
   String get description {
     switch (actionType) {
       case ExplorerActionType.tap:
+        if (element == null && tapX != null && tapY != null) {
+          return 'Tap at (${tapX!.round()}, ${tapY!.round()})';
+        }
         final label = element?.label.isNotEmpty == true
             ? element!.label
             : (element?.resId ?? 'element');
@@ -31,7 +38,10 @@ class ProposedAction {
       case ExplorerActionType.type:
         final label = element?.label.isNotEmpty == true
             ? element!.label
-            : (element?.resId ?? 'input field');
+            : (element?.resId ??
+                  (tapX != null && tapY != null
+                      ? '(${tapX!.round()}, ${tapY!.round()})'
+                      : 'input field'));
         final isPassword = '${element?.label ?? ''} ${element?.hint ?? ''}'
             .toLowerCase()
             .contains('password');
@@ -56,6 +66,8 @@ class ProposedAction {
       'resId': element?.resId,
       'fallbackLabel': element?.label,
       'bounds': element?.bounds.toMap(),
+      'x': tapX,
+      'y': tapY,
       'text': text,
       'direction': direction,
       'globalActionCode': globalActionCode,

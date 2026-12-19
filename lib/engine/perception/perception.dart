@@ -52,6 +52,9 @@ class PerceptionEngine {
         resId: resId,
         className: className,
         label: label,
+        hint: hint,
+        contentDesc: contentDesc,
+        editable: editable,
         bounds: bounds,
         screenWidth: screenWidth,
         screenHeight: screenHeight,
@@ -210,6 +213,9 @@ class PerceptionEngine {
     required String? resId,
     required String className,
     required String label,
+    required String? hint,
+    required String? contentDesc,
+    required bool editable,
     required NodeBounds bounds,
     required int screenWidth,
     required int screenHeight,
@@ -219,7 +225,12 @@ class PerceptionEngine {
     }
     final gx = _gridBucket(bounds.centerX, screenWidth, 10);
     final gy = _gridBucket(bounds.centerY, screenHeight, 20);
-    return 'el_${_fnv1aHex('$className|${label.toLowerCase()}|$gx,$gy')}';
+    // Editable fields change `text` after input; anchor key on hint/contentDesc so
+    // typed input doesn't generate a brand-new key and cause repeated typing.
+    final stableAnchor = editable
+        ? (hint ?? contentDesc ?? '').toLowerCase()
+        : label.toLowerCase();
+    return 'el_${_fnv1aHex('$className|$stableAnchor|$gx,$gy')}';
   }
 
   static int _gridBucket(double value, int total, int buckets) {

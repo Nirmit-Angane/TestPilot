@@ -17,6 +17,27 @@ class ActionRunner {
 
     switch (action.actionType) {
       case ExplorerActionType.tap:
+        if (action.element == null &&
+            action.tapX != null &&
+            action.tapY != null) {
+          final ok = await nativeBridge.tapAt(x: action.tapX!, y: action.tapY!);
+          if (ok) {
+            await nativeBridge.waitForIdle(timeoutMs: settleTimeoutMs);
+          }
+          sw.stop();
+          return ActionResult(
+            ok: ok,
+            durationMs: sw.elapsedMilliseconds,
+            usedFallbackGesture: true,
+            error: ok ? null : 'tapAt(${action.tapX}, ${action.tapY}) failed',
+          );
+        }
+        final result = await nativeBridge.performAction(action.toActionPayload());
+        if (result.ok) {
+          await nativeBridge.waitForIdle(timeoutMs: settleTimeoutMs);
+        }
+        return result;
+
       case ExplorerActionType.type:
       case ExplorerActionType.scroll:
         final result = await nativeBridge.performAction(action.toActionPayload());

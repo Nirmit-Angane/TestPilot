@@ -31,4 +31,5 @@ abstract final class ChannelConstants {
   static const String methodCaptureScreenshot = 'captureScreenshot';
   static const String methodStartTestSession = 'startTestSession';
   static const String methodStopTestSession = 'stopTestSession';
+  static const String methodTrimClip = 'trimClip';
 }

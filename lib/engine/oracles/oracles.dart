@@ -24,6 +24,8 @@ class OracleRunner {
     required String targetPackage,
     required List<String> recentSteps,
     required Set<String> reportedFingerprints,
+    Set<String> typedInputs = const <String>{},
+    double? videoTimestampSeconds,
   }) {
     final findings = <BugReport>[];
 
@@ -54,6 +56,7 @@ class OracleRunner {
             actualResult: after.traits.isCrashDialog
                 ? 'System crash dialog displayed.'
                 : 'Process exited foreground to ${after.packageName}.',
+            videoTimestamp: videoTimestampSeconds,
             confidence: after.traits.isCrashDialog ? 0.98 : 0.85,
             verificationStatus: VerificationStatus.confirmedFailure.label,
           ),
@@ -75,6 +78,7 @@ class OracleRunner {
             reproductionSteps: List<String>.from(recentSteps),
             expectedResult: 'UI thread responds within Android ANR timeout.',
             actualResult: 'System "isn\'t responding" dialog displayed.',
+            videoTimestamp: videoTimestampSeconds,
             confidence: 0.96,
             verificationStatus: VerificationStatus.confirmedFailure.label,
           ),
@@ -83,7 +87,10 @@ class OracleRunner {
     }
 
     // 3. Blank screen oracle (non-secure screen with 0 visible elements).
-    if (after.traits.isBlank && !after.secure && after.packageName == targetPackage) {
+    if (targetPackage.isNotEmpty &&
+        after.packageName == targetPackage &&
+        after.traits.isBlank &&
+        !after.secure) {
       final fingerprint = 'blank:${after.activityName}';
       if (reportedFingerprints.add(fingerprint)) {
         findings.add(
@@ -96,6 +103,7 @@ class OracleRunner {
             reproductionSteps: List<String>.from(recentSteps),
             expectedResult: 'Screen displays interactive or informational UI content.',
             actualResult: 'No visible UI nodes detected.',
+            videoTimestamp: videoTimestampSeconds,
             confidence: 0.82,
             verificationStatus: VerificationStatus.suspectedIssue.label,
           ),
@@ -103,10 +111,14 @@ class OracleRunner {
       }
     }
 
-    // 4. Visible error text oracle.
+    // 4. Visible error text oracle (exclude editable fields and user-typed inputs).
     for (final el in after.elements) {
+      if (el.editable) continue;
       final lower = el.label.toLowerCase();
       if (lower.isEmpty) continue;
+      if (typedInputs.any((String typed) => typed.toLowerCase() == lower)) {
+        continue;
+      }
       final matched = _errorKeywords.where(lower.contains).toList();
       if (matched.isNotEmpty) {
         final fingerprint = 'err:${after.signature}:${el.label}';
@@ -121,6 +133,7 @@ class OracleRunner {
               reproductionSteps: List<String>.from(recentSteps),
               expectedResult: 'Operation completes cleanly without unhandled error text.',
               actualResult: 'UI displayed "${el.label}".',
+              videoTimestamp: videoTimestampSeconds,
               confidence: 0.78,
               verificationStatus: VerificationStatus.suspectedIssue.label,
             ),
@@ -130,17 +143,21 @@ class OracleRunner {
       }
     }
 
-    // 5. Dead button oracle (tap succeeded on Android, but screen did not change).
+    // 5. Dead button oracle (tap succeeded on Android, but screen/IME/node count unchanged).
     if (before != null &&
+        (targetPackage.isEmpty || before.packageName == targetPackage) &&
         lastAction != null &&
         lastAction.actionType == ExplorerActionType.tap &&
         lastResult != null &&
         lastResult.ok &&
         before.signature == after.signature &&
+        before.imeVisible == after.imeVisible &&
+        before.elements.length == after.elements.length &&
         !before.traits.hasDialog &&
         lastAction.element != null &&
         lastAction.element!.label.isNotEmpty) {
-      final fingerprint = 'dead:${before.signature}:${lastAction.element!.key}';
+      final fingerprint =
+          'dead:${before.title}:${lastAction.element!.label.toLowerCase()}';
       if (reportedFingerprints.add(fingerprint)) {
         findings.add(
           BugReport(
@@ -153,6 +170,7 @@ class OracleRunner {
             reproductionSteps: List<String>.from(recentSteps),
             expectedResult: 'Control navigates or updates screen state.',
             actualResult: 'Screen signature remained unchanged after tap.',
+            videoTimestamp: videoTimestampSeconds,
             confidence: 0.72,
             verificationStatus: VerificationStatus.suspectedIssue.label,
           ),
@@ -161,5 +179,48 @@ class OracleRunner {
     }
 
     return findings;
+  }
+}
+
+/// Checks live UI nodes for accessibility defects (missing labels and small tap targets).
+class A11yOracle {
+  static List<String> audit(
+    ScreenSnapshot screen, {
+    required String targetPackage,
+    required Set<String> reportedA11yKeys,
+  }) {
+    if (targetPackage.isNotEmpty && screen.packageName != targetPackage) {
+      return const <String>[];
+    }
+
+    final issues = <String>[];
+    // Approximate px-to-dp scale (baseline 360dp width).
+    final scale = screen.screenWidth > 0 ? (screen.screenWidth / 360.0) : 3.0;
+    final minTargetPx = 44.0 * scale;
+
+    for (final el in screen.elements) {
+      if (!el.isInteractive || el.scrollable) continue;
+
+      if (el.label.isEmpty && (el.resId == null || el.resId!.isEmpty)) {
+        final key = 'a11y:unlabeled:${screen.title}:${el.key}';
+        if (reportedA11yKeys.add(key)) {
+          issues.add(
+            '[${screen.title}] Interactive ${el.className.split('.').last} missing accessible label at (${el.bounds.centerX.round()}, ${el.bounds.centerY.round()})',
+          );
+        }
+      }
+
+      if (el.bounds.width < minTargetPx || el.bounds.height < minTargetPx) {
+        final label = el.label.isNotEmpty ? el.label : el.className.split('.').last;
+        final key = 'a11y:small:${screen.title}:$label';
+        if (reportedA11yKeys.add(key)) {
+          issues.add(
+            '[${screen.title}] Small touch target (${el.bounds.width}x${el.bounds.height}px < ${minTargetPx.round()}px): "$label"',
+          );
+        }
+      }
+    }
+
+    return issues;
   }
 }

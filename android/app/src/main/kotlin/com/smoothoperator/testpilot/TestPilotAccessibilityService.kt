@@ -3,8 +3,11 @@ package com.smoothoperator.testpilot
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
@@ -14,11 +17,14 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
+import android.view.Display
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,7 +58,14 @@ class TestPilotAccessibilityService : AccessibilityService() {
         }
 
         fun setTarget(packageName: String?) {
-            targetPackage = packageName?.takeIf { it.isNotBlank() }
+            val cleaned = packageName?.takeIf { it.isNotBlank() }
+            targetPackage = cleaned
+            val svc = instance ?: return
+            if (cleaned != null) {
+                svc.startSessionHelpers(cleaned)
+            } else {
+                svc.stopSessionHelpers()
+            }
         }
 
         fun isEnabled(context: Context): Boolean {
@@ -91,8 +104,12 @@ class TestPilotAccessibilityService : AccessibilityService() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val lastNodeCache = HashMap<String, AccessibilityNodeInfo>()
+    private var overlayController: OverlayController? = null
+    private var logcatReader: LogcatReader? = null
     @Volatile
     private var lastEventTimestampMs: Long = 0L
+    @Volatile
+    private var lastScreenshotTimestampMs: Long = 0L
     @Volatile
     private var lastForegroundPackage: String? = null
     @Volatile
@@ -101,18 +118,56 @@ class TestPilotAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        overlayController = OverlayController(this) {
+            setTarget(null)
+            SessionForegroundService.stop(applicationContext)
+            emitEvent(
+                type = "session_stop_requested",
+                pkg = packageName,
+                screenName = "Overlay",
+                message = "Tester tapped Stop on floating overlay",
+            )
+        }
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        stopSessionHelpers()
+        overlayController = null
         instance = null
         lastNodeCache.clear()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        stopSessionHelpers()
+        overlayController = null
         instance = null
         lastNodeCache.clear()
         super.onDestroy()
+    }
+
+    private fun startSessionHelpers(targetPkg: String) {
+        mainHandler.post {
+            overlayController?.show(targetPkg.substringAfterLast('.'))
+        }
+        if (logcatReader == null) {
+            logcatReader = LogcatReader { eventType, line ->
+                emitEvent(
+                    type = eventType,
+                    pkg = targetPkg,
+                    screenName = lastActivityName ?: targetPkg,
+                    message = line,
+                )
+            }.also { it.start(targetPkg) }
+        }
+    }
+
+    private fun stopSessionHelpers() {
+        mainHandler.post {
+            overlayController?.hide()
+        }
+        logcatReader?.stop()
+        logcatReader = null
     }
 
     override fun onInterrupt() {
@@ -272,19 +327,41 @@ class TestPilotAccessibilityService : AccessibilityService() {
 
             "type" -> {
                 val text = payload["text"]?.toString() ?: ""
-                if (node == null) {
+                var targetNode = node
+                val tapCenter = run {
+                    val x = (payload["x"] as? Number)?.toFloat()
+                    val y = (payload["y"] as? Number)?.toFloat()
+                    if (x != null && y != null) Pair(x, y)
+                    else centerFromBounds(payload["bounds"], node)
+                }
+                if (targetNode == null && tapCenter != null) {
+                    tapAt(tapCenter.first, tapCenter.second)
+                    SystemClock.sleep(300L)
+                    targetNode = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                        ?: findEditableAt(tapCenter.first, tapCenter.second)
+                }
+                if (targetNode == null) {
                     ok = false
                     error = "Target editable node not found"
                 } else {
-                    node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                    targetNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    targetNode.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                    SystemClock.sleep(100L)
                     val args = Bundle().apply {
                         putCharSequence(
                             AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
                             text,
                         )
                     }
-                    ok = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-                    if (!ok) error = "ACTION_SET_TEXT failed"
+                    var typed = targetNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+                    if (!typed) {
+                        // Clipboard + ACTION_PASTE fallback for custom/Flutter inputs.
+                        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        cm?.setPrimaryClip(ClipData.newPlainText("testpilot_input", text))
+                        typed = targetNode.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+                    }
+                    ok = typed
+                    if (!ok) error = "ACTION_SET_TEXT and ACTION_PASTE failed"
                 }
             }
 
@@ -362,6 +439,94 @@ class TestPilotAccessibilityService : AccessibilityService() {
             SystemClock.sleep(100L)
         }
         return false
+    }
+
+    fun captureScreenshot(callback: (path: String?, errorCode: String?) -> Unit) {
+        val elapsed = SystemClock.elapsedRealtime() - lastScreenshotTimestampMs
+        if (elapsed < 1100L) {
+            mainHandler.postDelayed({ captureScreenshotInternal(callback) }, 1100L - elapsed)
+        } else {
+            captureScreenshotInternal(callback)
+        }
+    }
+
+    private fun captureScreenshotInternal(callback: (path: String?, errorCode: String?) -> Unit) {
+        lastScreenshotTimestampMs = SystemClock.elapsedRealtime()
+        takeScreenshot(
+            Display.DEFAULT_DISPLAY,
+            mainExecutor,
+            object : TakeScreenshotCallback {
+                override fun onSuccess(screenshot: ScreenshotResult) {
+                    val buffer = screenshot.hardwareBuffer
+                    var hwBitmap: Bitmap? = null
+                    var softBitmap: Bitmap? = null
+                    var scaledBitmap: Bitmap? = null
+                    try {
+                        hwBitmap = Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)
+                        if (hwBitmap == null) {
+                            callback(null, "bitmap_decode_failed")
+                            return
+                        }
+                        softBitmap = hwBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                        val maxWidth = 720
+                        val outBitmap = if (softBitmap.width > maxWidth) {
+                            val targetHeight =
+                                (softBitmap.height.toFloat() * maxWidth / softBitmap.width.toFloat()).toInt()
+                            scaledBitmap = Bitmap.createScaledBitmap(softBitmap, maxWidth, targetHeight, true)
+                            scaledBitmap
+                        } else {
+                            softBitmap
+                        }
+
+                        val dir = File(filesDir, "evidence/screenshots").apply { mkdirs() }
+                        val outFile = File(dir, "shot_${System.currentTimeMillis()}.jpg")
+                        FileOutputStream(outFile).use { fos ->
+                            outBitmap.compress(Bitmap.CompressFormat.JPEG, 72, fos)
+                        }
+                        callback(outFile.absolutePath, null)
+                    } catch (t: Throwable) {
+                        callback(null, t.message ?: "screenshot_write_failed")
+                    } finally {
+                        scaledBitmap?.recycle()
+                        softBitmap?.recycle()
+                        hwBitmap?.recycle()
+                        buffer.close()
+                    }
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    val code = when (errorCode) {
+                        ERROR_TAKE_SCREENSHOT_SECURE_WINDOW -> "secure_window"
+                        4 -> "interval_too_short"
+                        else -> "screenshot_failed_$errorCode"
+                    }
+                    callback(null, code)
+                }
+            },
+        )
+    }
+
+    private fun findEditableAt(x: Float, y: Float): AccessibilityNodeInfo? {
+        val currentWindows = windows ?: return null
+        fun search(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            if (node == null) return null
+            if (node.isEditable && node.isVisibleToUser) {
+                val r = Rect()
+                node.getBoundsInScreen(r)
+                if (r.contains(x.toInt(), y.toInt())) return node
+            }
+            for (i in 0 until node.childCount) {
+                val found = search(node.getChild(i))
+                if (found != null) return found
+            }
+            return null
+        }
+        for (w in currentWindows) {
+            if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val found = search(w.root)
+            if (found != null) return found
+        }
+        return null
     }
 
     private fun resolveNode(nodeId: String?, payload: Map<String, Any?>): AccessibilityNodeInfo? {

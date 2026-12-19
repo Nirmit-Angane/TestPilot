@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/session_video_player_card.dart';
 import '../../../shared/widgets/tp_badges.dart';
 import '../../../shared/widgets/tp_buttons.dart';
 import '../../../shared/widgets/tp_cards.dart';
@@ -118,9 +119,22 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
       ),
       body: Obx(() {
         final error = _exec.errorMessage.value;
+        final videoPath = _exec.recordedVideoPath.value;
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.margin),
           children: <Widget>[
+            if (!_exec.isRunning.value &&
+                videoPath != null &&
+                videoPath.isNotEmpty) ...<Widget>[
+              SessionVideoPlayerCard(
+                videoPath: videoPath,
+                onOpenFullReplay: () => Get.toNamed<void>(
+                  AppRoutes.videoClip,
+                  arguments: videoPath,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             TpCard(
               radius: AppDimensions.radiusCardLg,
               child: Column(
@@ -198,10 +212,15 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                             : 'Recording inactive',
                         style: AppTypography.caption,
                       ),
-                      const Spacer(),
-                      Text(
-                        'Screen: ${_exec.currentScreen.value}',
-                        style: AppTypography.monoSm,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Screen: ${_exec.currentScreen.value}',
+                          style: AppTypography.monoSm,
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
@@ -273,11 +292,30 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                         ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
-                          child: Text(
-                            '— ${step.action}',
-                            style: AppTypography.bodyMd.copyWith(
-                              color: AppColors.textPrimary,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '— ${step.action}',
+                                style: AppTypography.bodyMd.copyWith(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              if (step.detail.isNotEmpty) ...<Widget>[
+                                const SizedBox(height: 2),
+                                Text(
+                                  step.detail,
+                                  style: AppTypography.caption.copyWith(
+                                    color: step.status == 'warning' ||
+                                            step.status == 'failed'
+                                        ? AppColors.sevHigh
+                                        : AppColors.textSecondary,
+                                  ),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ],

@@ -4,9 +4,12 @@ import 'package:testpilot/core/constants/channel_constants.dart';
 import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/engine/explorer/explorer.dart';
+import 'package:testpilot/engine/oracles/oracles.dart';
 import 'package:testpilot/engine/perception/perception.dart';
 import 'package:testpilot/engine/perception/screen_model.dart';
+import 'package:testpilot/engine/safety/credential_masker.dart';
 import 'package:testpilot/engine/session_loop.dart';
+import 'package:testpilot/features/ai_planner/services/groq_ai_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -193,5 +196,159 @@ void main() {
       const explorer = RuleBasedExplorer();
       expect(explorer, isNotNull);
     });
+
+    test('PerceptionEngine keeps EditText key stable after text input', () {
+      final before = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+        'packageName': 'com.example.still_here',
+        'screenWidth': 1080,
+        'screenHeight': 2400,
+        'nodes': <Map<String, Object?>>[
+          <String, Object?>{
+            'nodeId': 'n_1',
+            'className': 'android.widget.EditText',
+            'hint': 'hello@safety.app',
+            'bounds': <String, int>{'left': 40, 'top': 400, 'right': 1040, 'bottom': 520},
+            'clickable': true,
+            'editable': true,
+            'visible': true,
+          },
+        ],
+      });
+      final after = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+        'packageName': 'com.example.still_here',
+        'screenWidth': 1080,
+        'screenHeight': 2400,
+        'nodes': <Map<String, Object?>>[
+          <String, Object?>{
+            'nodeId': 'n_1',
+            'className': 'android.widget.EditText',
+            'text': 'TestPilot input',
+            'hint': 'hello@safety.app',
+            'bounds': <String, int>{'left': 40, 'top': 400, 'right': 1040, 'bottom': 520},
+            'clickable': true,
+            'editable': true,
+            'visible': true,
+          },
+        ],
+      });
+      expect(before.elements.first.key, equals(after.elements.first.key));
+    });
+
+    test('GroqAiProvider parses normalized vision tap coordinates and SessionLoop executes tapAt', () async {
+      final rawScreen = <String, dynamic>{
+        'packageName': 'com.example.still_here',
+        'activityName': 'MainActivity',
+        'screenWidth': 1080,
+        'screenHeight': 2400,
+        'nodes': <Map<String, Object?>>[],
+      };
+      final snapshot = PerceptionEngine.fromRawSnapshot(rawScreen);
+      final parsed = GroqAiProvider.parseProposedAction(
+        '{"action":"tap","x":500,"y":800,"reason":"Tap Next button"}',
+        snapshot,
+      );
+      expect(parsed, isNotNull);
+      expect(parsed!.actionType, equals(ExplorerActionType.tap));
+      expect(parsed.tapX, closeTo(540.0, 0.1));
+      expect(parsed.tapY, closeTo(1920.0, 0.1));
+
+      var tappedX = 0.0;
+      var tappedY = 0.0;
+      var stepCount = 0;
+
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        switch (call.method) {
+          case ChannelConstants.methodGetScreen:
+            return rawScreen;
+          case ChannelConstants.methodTapAt:
+            final args = call.arguments as Map<Object?, Object?>;
+            tappedX = (args['x'] as num).toDouble();
+            tappedY = (args['y'] as num).toDouble();
+            return true;
+          case ChannelConstants.methodWaitForIdle:
+            return true;
+          default:
+            return null;
+        }
+      });
+
+      final advisor = _FakeAiAdvisor(() {
+        stepCount += 1;
+        if (stepCount == 1) {
+          return parsed;
+        }
+        return const ProposedAction(
+          actionType: ExplorerActionType.done,
+          reason: 'Completed test',
+        );
+      });
+
+      final loop = SessionLoop(
+        nativeBridge: NativeBridgeService(),
+        stepDelay: Duration.zero,
+      );
+      await loop.run(
+        sessionId: 'sess_ai',
+        targetPackage: 'com.example.still_here',
+        objective: 'Test onboarding and login',
+        aiAdvisor: advisor,
+        maxSteps: 3,
+      );
+
+      expect(tappedX, closeTo(540.0, 0.1));
+      expect(tappedY, closeTo(1920.0, 0.1));
+    });
+
+    test('CredentialMasker redacts passwords and API keys cleanly', () {
+      const masker = CredentialMasker(secrets: <String>['SuperSecret99!']);
+      final masked = masker.mask(
+        'Typed SuperSecret99! with key gsk_testFakeKey1234567890abcdef',
+      );
+      expect(masked, isNot(contains('SuperSecret99!')));
+      expect(masked, isNot(contains('gsk_')));
+      expect(masked, contains('••••••'));
+      expect(masked, contains('[REDACTED_KEY]'));
+    });
+
+    test('A11yOracle flags unlabeled buttons and small touch targets', () {
+      final snap = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+        'packageName': 'com.example.still_here',
+        'screenWidth': 1080,
+        'screenHeight': 2400,
+        'nodes': <Map<String, Object?>>[
+          <String, Object?>{
+            'nodeId': 'n_unlabeled',
+            'className': 'android.widget.ImageButton',
+            'bounds': <String, int>{'left': 20, 'top': 200, 'right': 80, 'bottom': 260},
+            'clickable': true,
+            'visible': true,
+          },
+        ],
+      });
+
+      final issues = A11yOracle.audit(
+        snap,
+        targetPackage: 'com.example.still_here',
+        reportedA11yKeys: <String>{},
+      );
+      expect(issues.length, equals(2));
+      expect(issues.first, contains('missing accessible label'));
+      expect(issues.last, contains('Small touch target'));
+    });
   });
+}
+
+class _FakeAiAdvisor implements AiActionAdvisor {
+  _FakeAiAdvisor(this._next);
+  final ProposedAction? Function() _next;
+
+  @override
+  Future<ProposedAction?> proposeNextAction({
+    required String objective,
+    required ScreenSnapshot screen,
+    required List<String> recentSteps,
+    String? screenshotPath,
+  }) async {
+    return _next();
+  }
 }

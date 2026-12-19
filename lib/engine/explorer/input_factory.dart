@@ -20,7 +20,7 @@ class InputFactory {
       if (attempt > 0 && includeEdgeCases) return '123';
       return testPassword ?? 'TestPilot!2026';
     }
-    if (hint.contains('email') || hint.contains('mail')) {
+    if (hint.contains('email') || hint.contains('mail') || hint.contains('@')) {
       if (attempt == 1 && includeEdgeCases) return 'invalid-email';
       return testEmail ?? 'qa.tester@example.com';
     }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../core/models/qa_models.dart';
 import '../core/services/native_bridge_service.dart';
+import '../features/ai_planner/services/groq_ai_provider.dart';
 import '../features/ai_planner/validators/safety_guard.dart';
 import 'actions/action_runner.dart';
 import 'explorer/explorer.dart';
@@ -9,18 +10,21 @@ import 'explorer/input_factory.dart';
 import 'oracles/oracles.dart';
 import 'perception/perception.dart';
 import 'perception/screen_model.dart';
+import 'safety/credential_masker.dart';
 
 /// Callbacks emitted by [SessionLoop] as each real step executes.
 class SessionLoopCallbacks {
   const SessionLoopCallbacks({
     this.onStep,
     this.onBug,
+    this.onA11yIssue,
     this.onScreenChanged,
     this.onStatusChanged,
   });
 
   final void Function(TestStep step)? onStep;
   final void Function(BugReport bug)? onBug;
+  final void Function(String issue)? onA11yIssue;
   final void Function(String screenTitle)? onScreenChanged;
   final void Function(String status)? onStatusChanged;
 }
@@ -48,6 +52,8 @@ class SessionLoop {
 
   final ScreenGraph graph = ScreenGraph();
   final Set<String> _reportedFingerprints = <String>{};
+  final Set<String> _reportedA11yKeys = <String>{};
+  final Set<String> _typedInputs = <String>{};
 
   bool _paused = false;
   bool _stopped = false;
@@ -63,12 +69,17 @@ class SessionLoop {
     required String sessionId,
     required String targetPackage,
     required int maxSteps,
+    String objective = '',
+    AiActionAdvisor? aiAdvisor,
     InputFactory? inputFactory,
+    CredentialMasker masker = const CredentialMasker(),
     SessionLoopCallbacks callbacks = const SessionLoopCallbacks(),
   }) async {
     _paused = false;
     _stopped = false;
     _reportedFingerprints.clear();
+    _reportedA11yKeys.clear();
+    _typedInputs.clear();
 
     final effectiveExplorer = inputFactory != null
         ? RuleBasedExplorer(inputFactory: inputFactory)
@@ -100,21 +111,25 @@ class SessionLoop {
       final screen = PerceptionEngine.fromRawSnapshot(rawScreen);
       callbacks.onScreenChanged?.call(screen.title);
 
-      // If we are on the launcher/Recents (not target app and not a system dialog),
-      // re-bring targetPackage to foreground once instead of tapping launcher icons.
+      // If we left the target app (e.g., landed on Launcher or external OAuth sheet)
+      // and it's not a system permission/crash dialog, return to targetPackage cleanly.
       if (targetPackage.isNotEmpty &&
           screen.packageName.isNotEmpty &&
           screen.packageName != targetPackage &&
-          !screen.traits.hasDialog &&
-          backInRow >= 1) {
+          !screen.traits.hasDialog) {
         await nativeBridge.launchApp(targetPackage);
-        await Future<void>.delayed(const Duration(milliseconds: 800));
+        await Future<void>.delayed(const Duration(milliseconds: 900));
         backInRow = 0;
         continue;
       }
 
       // 2. Locate in ScreenGraph
+      final isNewScreen = !graph.nodes.containsKey(screen.signature);
       graph.findOrAdd(screen, step: stepIndex);
+      String? stepScreenshotPath;
+      if (isNewScreen) {
+        stepScreenshotPath = await _tryCaptureScreenshot();
+      }
       if (previousScreen != null && previousAction?.element != null) {
         graph.recordEdge(
           ScreenEdge(
@@ -126,27 +141,95 @@ class SessionLoop {
         );
       }
 
-      // 3. Run Oracles
+      // 3. Run Oracles & A11y audit
+      final elapsedSec =
+          ((DateTime.now().millisecondsSinceEpoch - sessionStartMs) / 1000.0)
+              .clamp(0.0, 86400.0);
       final findings = oracleRunner.evaluate(
         before: previousScreen,
         after: screen,
         lastAction: previousAction,
         lastResult: previousResult,
         targetPackage: targetPackage,
-        recentSteps: recentStepDescriptions,
+        recentSteps: masker.maskAll(recentStepDescriptions),
         reportedFingerprints: _reportedFingerprints,
+        typedInputs: _typedInputs,
+        videoTimestampSeconds: elapsedSec,
       );
       for (final bug in findings) {
-        callbacks.onBug?.call(bug);
+        stepScreenshotPath ??= await _tryCaptureScreenshot();
+        callbacks.onBug?.call(
+          BugReport(
+            id: bug.id,
+            title: masker.mask(bug.title),
+            description: masker.mask(bug.description),
+            severity: bug.severity,
+            screenName: bug.screenName,
+            reproductionSteps: masker.maskAll(bug.reproductionSteps),
+            expectedResult: bug.expectedResult,
+            actualResult: masker.mask(bug.actualResult),
+            screenshotPath: stepScreenshotPath ?? bug.screenshotPath,
+            videoTimestamp: bug.videoTimestamp,
+            confidence: bug.confidence,
+            verificationStatus: bug.verificationStatus,
+          ),
+        );
       }
 
-      // 4. Decide next action
-      final proposed = effectiveExplorer.decideNext(
+      final a11yFindings = A11yOracle.audit(
+        screen,
+        targetPackage: targetPackage,
+        reportedA11yKeys: _reportedA11yKeys,
+      );
+      for (final issue in a11yFindings) {
+        callbacks.onA11yIssue?.call(issue);
+      }
+
+      // 4. Decide next action (rules first; AI vision/text advisor when rules have nothing)
+      var proposed = effectiveExplorer.decideNext(
         screen: screen,
         graph: graph,
         targetPackage: targetPackage,
         backCountInRow: backInRow,
       );
+
+      final hasNoInteractiveNodes =
+          screen.elements.where((ElementRef e) => e.isInteractive).isEmpty;
+      if (aiAdvisor != null &&
+          (proposed.actionType == ExplorerActionType.done ||
+              hasNoInteractiveNodes)) {
+        stepScreenshotPath ??= await _tryCaptureScreenshot();
+        final aiProposed = await aiAdvisor.proposeNextAction(
+          objective: objective,
+          screen: screen,
+          recentSteps: recentStepDescriptions,
+          screenshotPath: stepScreenshotPath,
+        );
+        if (aiProposed != null) {
+          proposed = aiProposed;
+        } else if (aiAdvisor is GroqAiProvider &&
+            aiAdvisor.lastError != null) {
+          callbacks.onStep?.call(
+            TestStep(
+              id: 'step_${sessionId}_${stepIndex}_ai_err',
+              sessionId: sessionId,
+              stepNumber: stepIndex,
+              timestampSeconds:
+                  ((DateTime.now().millisecondsSinceEpoch - sessionStartMs) ~/
+                          1000)
+                      .clamp(0, 86400),
+              screenName: screen.title,
+              action: 'AI advisor error',
+              status: 'warning',
+              detail: aiAdvisor.lastError!,
+            ),
+          );
+        } else if (stepIndex <= 2 && stepScreenshotPath != null) {
+          // App may still be on its splash screen; wait and retry before giving up.
+          await Future<void>.delayed(const Duration(milliseconds: 1500));
+          continue;
+        }
+      }
 
       if (proposed.actionType == ExplorerActionType.done) {
         callbacks.onStatusChanged?.call('Completed');
@@ -191,6 +274,11 @@ class SessionLoop {
       }
 
       // 6. Execute action + Settle
+      if (proposed.actionType == ExplorerActionType.type &&
+          proposed.text != null &&
+          proposed.text!.isNotEmpty) {
+        _typedInputs.add(proposed.text!);
+      }
       final result = await actionRunner.execute(proposed);
       if (proposed.actionType == ExplorerActionType.global) {
         backInRow += 1;
@@ -210,8 +298,9 @@ class SessionLoop {
         );
       }
 
-      // 7. Log step
-      recentStepDescriptions.add(proposed.description);
+      // 7. Log step (masked)
+      final safeAction = masker.mask(proposed.description);
+      recentStepDescriptions.add(safeAction);
       if (recentStepDescriptions.length > 8) {
         recentStepDescriptions.removeAt(0);
       }
@@ -225,9 +314,10 @@ class SessionLoop {
               ((DateTime.now().millisecondsSinceEpoch - sessionStartMs) ~/ 1000)
                   .clamp(0, 86400),
           screenName: screen.title,
-          action: proposed.description,
+          action: safeAction,
           status: result.ok ? 'passed' : 'failed',
-          detail: result.error ?? proposed.reason,
+          detail: masker.mask(result.error ?? proposed.reason),
+          screenshotPath: stepScreenshotPath,
         ),
       );
 
@@ -238,6 +328,14 @@ class SessionLoop {
       if (stepDelay > Duration.zero) {
         await Future<void>.delayed(stepDelay);
       }
+    }
+  }
+
+  Future<String?> _tryCaptureScreenshot() async {
+    try {
+      return await nativeBridge.captureScreenshot();
+    } on NativeBridgeException {
+      return null;
     }
   }
 }

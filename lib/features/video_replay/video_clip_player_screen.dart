@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/services/testpilot_state_service.dart';
+import '../../features/test_execution/controllers/test_execution_controller.dart';
+import '../../shared/widgets/session_video_player_card.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
@@ -27,8 +29,15 @@ class _VideoClipPlayerScreenState extends State<VideoClipPlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final argPath = Get.arguments is String ? Get.arguments as String : null;
+    final recordedPath = argPath ??
+        (Get.isRegistered<TestExecutionController>()
+            ? Get.find<TestExecutionController>().recordedVideoPath.value
+            : null);
     final bug = Get.find<TestPilotStateService>().activeBug;
-    final clipTitle = '${bug?.videoClipName ?? 'clip_23.mp4'} • ${bug?.videoDuration ?? '0:13'}';
+    final clipTitle = recordedPath != null && recordedPath.isNotEmpty
+        ? recordedPath.split(RegExp(r'[/\\]')).last
+        : '${bug?.videoClipName ?? 'clip_23.mp4'} • ${bug?.videoDuration ?? '0:13'}';
 
     return TpScaffold(
       showBack: true,
@@ -47,7 +56,11 @@ class _VideoClipPlayerScreenState extends State<VideoClipPlayerScreen> {
       ],
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.margin),
-        child: Column(
+        child: recordedPath != null && recordedPath.isNotEmpty
+            ? SingleChildScrollView(
+                child: SessionVideoPlayerCard(videoPath: recordedPath),
+              )
+            : Column(
           children: <Widget>[
             Expanded(
               child: TpCard(

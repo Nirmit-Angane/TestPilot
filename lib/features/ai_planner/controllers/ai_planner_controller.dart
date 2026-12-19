@@ -1,7 +1,9 @@
 import 'package:get/get.dart';
 
 import '../../../core/models/qa_models.dart';
+import '../../../core/services/storage_service.dart';
 import '../services/ai_provider.dart';
+import '../services/groq_ai_provider.dart';
 import '../services/scenario_generator.dart';
 import '../services/test_case_generator.dart';
 
@@ -11,7 +13,13 @@ class AiPlannerController extends GetxController {
     AIProvider? aiProvider,
     this.testCaseGenerator = const TestCaseGenerator(),
   }) : _scenarioGenerator = ScenarioGenerator(
-          aiProvider: aiProvider ?? const UnavailableOnDeviceAIProvider(),
+          aiProvider:
+              aiProvider ??
+              GroqAiProvider(
+                storageService: Get.isRegistered<StorageService>()
+                    ? Get.find<StorageService>()
+                    : null,
+              ),
         );
 
   final ScenarioGenerator _scenarioGenerator;

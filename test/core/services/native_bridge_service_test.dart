@@ -126,26 +126,42 @@ void main() {
       expect(actionResult.usedFallbackGesture, isFalse);
     });
 
-    test('Phase B/C unimplemented methods explicitly throw not_implemented', () async {
-      await expectLater(
-        service.startRecording(),
-        throwsA(
-          isA<NativeBridgeException>().having(
-            (NativeBridgeException e) => e.isNotImplemented,
-            'isNotImplemented',
-            isTrue,
-          ),
-        ),
+    test('Phase C screenshot and recording methods decode responses', () async {
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        switch (call.method) {
+          case ChannelConstants.methodCaptureScreenshot:
+            return '/data/user/0/com.smoothoperator.testpilot/files/evidence/screenshots/shot_1.jpg';
+          case ChannelConstants.methodCheckRecordingPermission:
+            return true;
+          case ChannelConstants.methodStartRecording:
+            return null;
+          case ChannelConstants.methodStopRecording:
+            return '/data/user/0/com.smoothoperator.testpilot/files/evidence/videos/session_1.mp4';
+          case ChannelConstants.methodTrimClip:
+            return '/data/user/0/com.smoothoperator.testpilot/files/evidence/videos/clip_1.mp4';
+          default:
+            return null;
+        }
+      });
+
+      expect(
+        await service.captureScreenshot(),
+        endsWith('shot_1.jpg'),
       );
-      await expectLater(
-        service.captureScreenshot(),
-        throwsA(
-          isA<NativeBridgeException>().having(
-            (NativeBridgeException e) => e.isNotImplemented,
-            'isNotImplemented',
-            isTrue,
-          ),
+      expect(await service.checkRecordingPermission(), isTrue);
+      await service.startRecording();
+      expect(
+        await service.stopRecording(),
+        endsWith('session_1.mp4'),
+      );
+      expect(
+        await service.trimClip(
+          videoPath: '/data/session_1.mp4',
+          startMs: 1000,
+          endMs: 14000,
+          outputPath: '/data/clip_1.mp4',
         ),
+        endsWith('clip_1.mp4'),
       );
     });
   });

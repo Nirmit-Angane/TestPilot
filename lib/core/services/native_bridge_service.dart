@@ -154,17 +154,17 @@ class NativeBridgeService extends GetxService {
     );
   }
 
-  /// Phase B/C placeholder — not yet implemented.
+  /// Starts MediaProjection screen recording (prompts user consent if needed).
   Future<void> startRecording({String? outputPath}) async {
-    await _invokeUnimplemented<void>(
+    await _invokeVoid(
       ChannelConstants.methodStartRecording,
       arguments: <String, Object?>{'outputPath': outputPath},
     );
   }
 
-  /// Phase B/C placeholder — not yet implemented.
+  /// Stops active MediaProjection recording and returns the saved MP4 path.
   Future<String?> stopRecording() async {
-    return _invokeUnimplemented<String?>(ChannelConstants.methodStopRecording);
+    return _invoke<String>(ChannelConstants.methodStopRecording);
   }
 
   /// Queries Android `PackageManager` for `.apk` metadata and install state.
@@ -196,18 +196,14 @@ class NativeBridgeService extends GetxService {
     );
   }
 
-  /// Checks whether MediaProjection screen recording permission is granted.
+  /// Checks whether MediaProjection screen recording permission/session is active.
   Future<bool> checkRecordingPermission() async {
-    return _invokeUnimplemented<bool>(
-      ChannelConstants.methodCheckRecordingPermission,
-    );
+    return _invokeBool(ChannelConstants.methodCheckRecordingPermission);
   }
 
-  /// Requests a native screenshot capture and returns its file path.
+  /// Requests a native screenshot capture and returns its JPEG file path.
   Future<String?> captureScreenshot() async {
-    return _invokeUnimplemented<String?>(
-      ChannelConstants.methodCaptureScreenshot,
-    );
+    return _invoke<String>(ChannelConstants.methodCaptureScreenshot);
   }
 
   /// Initiates a native testing session with approved configuration.
@@ -223,6 +219,24 @@ class NativeBridgeService extends GetxService {
     await _invokeVoid(
       ChannelConstants.methodStopTestSession,
       arguments: <String, Object?>{'sessionId': sessionId},
+    );
+  }
+
+  /// Trims an MP4 recording to `[startMs, endMs]` via native `MediaExtractor`/`MediaMuxer`.
+  Future<String?> trimClip({
+    required String videoPath,
+    required int startMs,
+    required int endMs,
+    required String outputPath,
+  }) async {
+    return _invoke<String>(
+      ChannelConstants.methodTrimClip,
+      arguments: <String, Object?>{
+        'videoPath': videoPath,
+        'startMs': startMs,
+        'endMs': endMs,
+        'outputPath': outputPath,
+      },
     );
   }
 
@@ -277,35 +291,5 @@ class NativeBridgeService extends GetxService {
         details: e.details,
       );
     }
-  }
-
-  Future<T> _invokeUnimplemented<T>(
-    String method, {
-    Object? arguments,
-  }) async {
-    try {
-      await _methodChannel.invokeMethod<Object?>(method, arguments);
-    } on MissingPluginException {
-      throw NativeBridgeException(
-        code: 'not_implemented',
-        methodName: method,
-        message:
-            'Method "$method" is reserved for a later TestPilot phase and is not implemented in Phase 0.',
-      );
-    } on PlatformException catch (e) {
-      throw NativeBridgeException(
-        code: e.code,
-        methodName: method,
-        message: e.message ?? 'Native platform error in "$method".',
-        details: e.details,
-      );
-    }
-
-    throw NativeBridgeException(
-      code: 'not_implemented',
-      methodName: method,
-      message:
-          'Method "$method" is reserved for a later TestPilot phase and cannot succeed in Phase 0.',
-    );
   }
 }

@@ -5,7 +5,9 @@ import 'package:get/get.dart';
 import '../../../core/database/testpilot_database.dart';
 import '../../../core/models/qa_models.dart';
 import '../../../core/services/native_bridge_service.dart';
+import '../../../core/services/storage_service.dart';
 import '../../../engine/session_loop.dart';
+import '../../ai_planner/services/groq_ai_provider.dart';
 
 /// Coordinates real native test execution via `testpilot/native` &
 /// `testpilot/events` and persists session outcomes to SQLite.
@@ -33,10 +35,12 @@ class TestExecutionController extends GetxController {
   final RxInt discoveredBugs = 0.obs;
   final RxInt elapsedSeconds = 0.obs;
   final RxnString errorMessage = RxnString();
+  final RxnString recordedVideoPath = RxnString();
 
   final RxList<TestStep> timelineSteps = <TestStep>[].obs;
   final RxList<BugReport> bugs = <BugReport>[].obs;
   final RxList<TestEvidence> evidence = <TestEvidence>[].obs;
+  final RxList<String> a11yIssues = <String>[].obs;
 
   StreamSubscription<NativeEvent>? _eventSub;
   Timer? _elapsedTimer;
@@ -98,6 +102,23 @@ class TestExecutionController extends GetxController {
     _listenToNativeEvents();
 
     try {
+      // Request MediaProjection recording while MainActivity is foregrounded.
+      try {
+        if (await nativeBridge.isServiceEnabled()) {
+          await nativeBridge.startRecording();
+          isRecording.value = true;
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+        }
+      } on NativeBridgeException catch (e) {
+        if (e.code == 'recording_denied') {
+          _appendTimelineStep(
+            action: 'Screen recording skipped (permission denied)',
+            screenName: 'TestPilot',
+            status: 'warning',
+          );
+        }
+      }
+
       await nativeBridge.startTestSession(<String, Object?>{
         'sessionId': id,
         'appName': resolvedApp.appName,
@@ -117,6 +138,7 @@ class TestExecutionController extends GetxController {
         _runNativeLoop(
           sessionId: id,
           targetPackage: resolvedApp.packageName,
+          objective: objective,
           maxSteps: depth.maxSteps,
         ),
       );
@@ -131,10 +153,15 @@ class TestExecutionController extends GetxController {
   Future<void> _runNativeLoop({
     required String sessionId,
     required String targetPackage,
+    required String objective,
     required int maxSteps,
   }) async {
     final loop = SessionLoop(nativeBridge: nativeBridge);
     _sessionLoop = loop;
+    final storage = Get.isRegistered<StorageService>()
+        ? Get.find<StorageService>()
+        : null;
+    final aiAdvisor = GroqAiProvider(storageService: storage);
     // Wait up to 4s for the launched target app to render past its splash screen.
     for (var i = 0; i < 8; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -154,6 +181,8 @@ class TestExecutionController extends GetxController {
       await loop.run(
         sessionId: sessionId,
         targetPackage: targetPackage,
+        objective: objective,
+        aiAdvisor: aiAdvisor,
         maxSteps: maxSteps,
         callbacks: SessionLoopCallbacks(
           onScreenChanged: (String screenTitle) {
@@ -173,6 +202,9 @@ class TestExecutionController extends GetxController {
             bugs.add(bug);
             discoveredBugs.value = bugs.length;
           },
+          onA11yIssue: (String issue) {
+            a11yIssues.add(issue);
+          },
           onStatusChanged: (String status) {
             sessionStatus.value = status;
           },
@@ -180,6 +212,26 @@ class TestExecutionController extends GetxController {
       );
       if (isRunning.value) {
         await nativeBridge.stopTestSession(sessionId);
+        if (isRecording.value) {
+          try {
+            final videoPath = await nativeBridge.stopRecording();
+            if (videoPath != null && videoPath.isNotEmpty) {
+              recordedVideoPath.value = videoPath;
+              evidence.add(
+                TestEvidence(
+                  id: 'ev_vid_${DateTime.now().millisecondsSinceEpoch}',
+                  sessionId: sessionId,
+                  kind: 'video',
+                  filePath: videoPath,
+                  timestampSeconds: elapsedSeconds.value,
+                  caption: 'Full session recording',
+                ),
+              );
+              await _trimBugClips(sessionId: sessionId, fullVideoPath: videoPath);
+            }
+          } on NativeBridgeException catch (_) {}
+          isRecording.value = false;
+        }
         isRunning.value = false;
         _elapsedTimer?.cancel();
         if (sessionStatus.value == 'Running') {
@@ -291,6 +343,30 @@ class TestExecutionController extends GetxController {
     _sessionLoop?.stop();
     _elapsedTimer?.cancel();
     if (!isDemoMode.value && sessionId.value.isNotEmpty) {
+      if (isRecording.value) {
+        try {
+          final videoPath = await nativeBridge.stopRecording();
+          if (videoPath != null && videoPath.isNotEmpty) {
+            recordedVideoPath.value = videoPath;
+            evidence.add(
+              TestEvidence(
+                id: 'ev_vid_${DateTime.now().millisecondsSinceEpoch}',
+                sessionId: sessionId.value,
+                kind: 'video',
+                filePath: videoPath,
+                timestampSeconds: elapsedSeconds.value,
+                caption: 'Full session recording',
+              ),
+            );
+            await _trimBugClips(
+              sessionId: sessionId.value,
+              fullVideoPath: videoPath,
+            );
+          }
+        } on NativeBridgeException {
+          // Recording may already have stopped.
+        }
+      }
       try {
         await nativeBridge.stopTestSession(sessionId.value);
       } on NativeBridgeException {
@@ -347,6 +423,14 @@ class TestExecutionController extends GetxController {
           status: ok ? 'passed' : 'failed',
           detail: event.message,
           screenshotPath: event.screenshotPath,
+        );
+      case 'session_stop_requested':
+        unawaited(stopTestSession());
+      case 'flutter_error':
+        _appendTimelineStep(
+          action: event.message.isNotEmpty ? event.message : 'Flutter error logged',
+          screenName: event.screenName,
+          status: 'warning',
         );
       case 'crash_detected':
       case 'anr_detected':
@@ -444,9 +528,11 @@ class TestExecutionController extends GetxController {
     discoveredBugs.value = 0;
     elapsedSeconds.value = 0;
     errorMessage.value = null;
+    recordedVideoPath.value = null;
     timelineSteps.clear();
     bugs.clear();
     evidence.clear();
+    a11yIssues.clear();
   }
 
   void _appendTimelineStep({
@@ -491,12 +577,50 @@ class TestExecutionController extends GetxController {
       steps: timelineSteps.toList(),
       bugs: bugs.toList(),
       evidence: evidence.toList(),
+      a11yIssues: a11yIssues.toList(),
       isDemoMode: base.isDemoMode,
     );
     try {
       await database.saveSession(_activeSession!);
     } on Exception {
       // Ignore DB persistence errors if running in unmocked unit tests.
+    }
+  }
+
+  Future<void> _trimBugClips({
+    required String sessionId,
+    required String fullVideoPath,
+  }) async {
+    final baseDir = fullVideoPath.replaceAll(RegExp(r'[/\\][^/\\]+$'), '');
+    for (final bug in bugs.take(5)) {
+      final ts = bug.videoTimestamp;
+      if (ts == null) continue;
+      final startMs = ((ts - 10.0) * 1000).round().clamp(0, 86_400_000);
+      final endMs = ((ts + 3.0) * 1000).round().clamp(startMs + 2000, 86_400_000);
+      final outPath = '$baseDir/clip_${bug.id}.mp4';
+      try {
+        final trimmed = await nativeBridge.trimClip(
+          videoPath: fullVideoPath,
+          startMs: startMs,
+          endMs: endMs,
+          outputPath: outPath,
+        );
+        if (trimmed != null && trimmed.isNotEmpty) {
+          evidence.add(
+            TestEvidence(
+              id: 'ev_clip_${bug.id}',
+              sessionId: sessionId,
+              bugId: bug.id,
+              kind: 'video',
+              filePath: trimmed,
+              timestampSeconds: ts.round(),
+              caption: 'Bug clip [t-10s..t+3s] for ${bug.title}',
+            ),
+          );
+        }
+      } on NativeBridgeException {
+        // Keep full recording fallback if clip trimming fails.
+      }
     }
   }
 }
