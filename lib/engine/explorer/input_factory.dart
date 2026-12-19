@@ -1,0 +1,47 @@
+import '../perception/screen_model.dart';
+
+/// Generates realistic and edge-case test inputs for editable UI fields.
+class InputFactory {
+  const InputFactory({
+    this.testEmail,
+    this.testPassword,
+    this.includeEdgeCases = true,
+  });
+
+  final String? testEmail;
+  final String? testPassword;
+  final bool includeEdgeCases;
+
+  String nextInputFor(ElementRef field, {int attempt = 0}) {
+    final hint = '${field.label} ${field.hint ?? ''} ${field.resId ?? ''}'
+        .toLowerCase();
+
+    if (hint.contains('password') || hint.contains('pass')) {
+      if (attempt > 0 && includeEdgeCases) return '123';
+      return testPassword ?? 'TestPilot!2026';
+    }
+    if (hint.contains('email') || hint.contains('mail')) {
+      if (attempt == 1 && includeEdgeCases) return 'invalid-email';
+      return testEmail ?? 'qa.tester@example.com';
+    }
+    if (hint.contains('phone') || hint.contains('mobile')) {
+      if (attempt > 0 && includeEdgeCases) return '123';
+      return '9876543210';
+    }
+    if (hint.contains('search') || hint.contains('query')) {
+      return attempt == 0 ? 'shoes' : 'nonexistent_item_xyz_999';
+    }
+    if (hint.contains('name') || hint.contains('user')) {
+      if (attempt > 0 && includeEdgeCases) {
+        return 'A' * 70;
+      }
+      return 'Alex Tester';
+    }
+    if (hint.contains('otp') || hint.contains('code')) {
+      // Never auto-bypass OTP; caller pauses on OTP screens.
+      return '';
+    }
+
+    return attempt > 0 && includeEdgeCases ? 'B' * 65 : 'TestPilot input';
+  }
+}

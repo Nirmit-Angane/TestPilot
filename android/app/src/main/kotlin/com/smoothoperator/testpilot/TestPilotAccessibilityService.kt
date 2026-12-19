@@ -157,14 +157,6 @@ class TestPilotAccessibilityService : AccessibilityService() {
                     ),
                 )
             }
-        } else if (eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && pkg == activeTarget) {
-            emitEvent(
-                type = "window_changed",
-                pkg = pkg,
-                screenName = lastActivityName ?: pkg,
-                message = "Window content updated",
-                payload = hashMapOf("windowId" to event.windowId),
-            )
         }
     }
 
@@ -190,11 +182,19 @@ class TestPilotAccessibilityService : AccessibilityService() {
                 }
                 val root = window.root ?: continue
                 val rootPkg = root.packageName?.toString() ?: ""
-                if (rootPkg == packageName) continue
+                if (rootPkg == packageName || rootPkg == "com.android.systemui") continue
+
+                val isAllowedDialogPkg = rootPkg == "android" ||
+                    rootPkg == "com.google.android.permissioncontroller" ||
+                    rootPkg == "com.android.packageinstaller"
                 val target = targetPackage
-                if (target == null || rootPkg == target ||
-                    window.type == AccessibilityWindowInfo.TYPE_SYSTEM
-                ) {
+                val isTargetAppWindow =
+                    window.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                        (target == null || rootPkg == target || isAllowedDialogPkg)
+                val isSystemDialogWindow =
+                    window.type == AccessibilityWindowInfo.TYPE_SYSTEM && isAllowedDialogPkg
+
+                if (isTargetAppWindow || isSystemDialogWindow) {
                     if (currentPkg.isBlank() || rootPkg == target) {
                         currentPkg = rootPkg
                     }

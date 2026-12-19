@@ -225,13 +225,44 @@ class NativeBridgeHandler(
                 result.success(service.waitForIdle(timeoutMs))
             }
 
-            // Phase B/C capabilities intentionally left unimplemented in Phase A2.
+            METHOD_START_TEST_SESSION -> {
+                val packageName = call.argument<String>("packageName")
+                if (packageName.isNullOrBlank()) {
+                    result.error("invalid_args", "packageName is required", null)
+                    return
+                }
+                if (!TestPilotAccessibilityService.isEnabled(applicationContext)) {
+                    result.error(
+                        "accessibility_disabled",
+                        "Enable TestPilot Accessibility Service in Android Settings before starting a test.",
+                        null,
+                    )
+                    return
+                }
+                try {
+                    val appName = call.argument<String>("appName") ?: packageName
+                    SessionForegroundService.start(applicationContext, appName)
+                    TestPilotAccessibilityService.setTarget(packageName)
+                    ApkInspector.launchApp(applicationContext, packageName)
+                    result.success(null)
+                } catch (e: Throwable) {
+                    SessionForegroundService.stop(applicationContext)
+                    TestPilotAccessibilityService.setTarget(null)
+                    result.error("session_start_failed", e.message ?: "Failed to start test session", null)
+                }
+            }
+
+            METHOD_STOP_TEST_SESSION -> {
+                TestPilotAccessibilityService.setTarget(null)
+                SessionForegroundService.stop(applicationContext)
+                result.success(null)
+            }
+
+            // Phase C capabilities intentionally left unimplemented until recording phase.
             METHOD_START_RECORDING,
             METHOD_STOP_RECORDING,
             METHOD_CHECK_RECORDING_PERMISSION,
-            METHOD_CAPTURE_SCREENSHOT,
-            METHOD_START_TEST_SESSION,
-            METHOD_STOP_TEST_SESSION -> result.notImplemented()
+            METHOD_CAPTURE_SCREENSHOT -> result.notImplemented()
 
             else -> result.notImplemented()
         }

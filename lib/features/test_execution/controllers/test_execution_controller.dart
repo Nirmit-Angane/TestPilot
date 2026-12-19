@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../core/database/testpilot_database.dart';
 import '../../../core/models/qa_models.dart';
 import '../../../core/services/native_bridge_service.dart';
+import '../../../engine/session_loop.dart';
 
 /// Coordinates real native test execution via `testpilot/native` &
 /// `testpilot/events` and persists session outcomes to SQLite.
@@ -40,11 +41,13 @@ class TestExecutionController extends GetxController {
   StreamSubscription<NativeEvent>? _eventSub;
   Timer? _elapsedTimer;
   TestSession? _activeSession;
+  SessionLoop? _sessionLoop;
 
   TestSession? get activeSession => _activeSession;
 
   @override
   void onClose() {
+    _sessionLoop?.stop();
     _eventSub?.cancel();
     _elapsedTimer?.cancel();
     super.onClose();
@@ -97,6 +100,7 @@ class TestExecutionController extends GetxController {
     try {
       await nativeBridge.startTestSession(<String, Object?>{
         'sessionId': id,
+        'appName': resolvedApp.appName,
         'packageName': resolvedApp.packageName,
         'objective': objective,
         'maxSteps': depth.maxSteps,
@@ -109,11 +113,86 @@ class TestExecutionController extends GetxController {
         screenName: 'TestPilot',
         status: 'started',
       );
+      unawaited(
+        _runNativeLoop(
+          sessionId: id,
+          targetPackage: resolvedApp.packageName,
+          maxSteps: depth.maxSteps,
+        ),
+      );
     } on NativeBridgeException catch (e) {
       await _eventSub?.cancel();
       isRunning.value = false;
       sessionStatus.value = 'Backend unavailable';
       errorMessage.value = e.message;
+    }
+  }
+
+  Future<void> _runNativeLoop({
+    required String sessionId,
+    required String targetPackage,
+    required int maxSteps,
+  }) async {
+    final loop = SessionLoop(nativeBridge: nativeBridge);
+    _sessionLoop = loop;
+    // Wait up to 4s for the launched target app to render past its splash screen.
+    for (var i = 0; i < 8; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (!isRunning.value) return;
+      try {
+        final raw = await nativeBridge.getScreen();
+        final pkg = raw['packageName']?.toString() ?? '';
+        final nodes = raw['nodes'] as List<Object?>?;
+        if (pkg == targetPackage && nodes != null && nodes.isNotEmpty) {
+          break;
+        }
+      } on NativeBridgeException {
+        break;
+      }
+    }
+    try {
+      await loop.run(
+        sessionId: sessionId,
+        targetPackage: targetPackage,
+        maxSteps: maxSteps,
+        callbacks: SessionLoopCallbacks(
+          onScreenChanged: (String screenTitle) {
+            currentScreen.value = screenTitle;
+          },
+          onStep: (TestStep step) {
+            currentAction.value = step.action;
+            completedSteps.value += 1;
+            if (step.status == 'failed' || step.status == 'blocked') {
+              failedTestCases.value += 1;
+            } else {
+              completedTestCases.value += 1;
+            }
+            timelineSteps.add(step);
+          },
+          onBug: (BugReport bug) {
+            bugs.add(bug);
+            discoveredBugs.value = bugs.length;
+          },
+          onStatusChanged: (String status) {
+            sessionStatus.value = status;
+          },
+        ),
+      );
+      if (isRunning.value) {
+        await nativeBridge.stopTestSession(sessionId);
+        isRunning.value = false;
+        _elapsedTimer?.cancel();
+        if (sessionStatus.value == 'Running') {
+          sessionStatus.value = 'Completed';
+        }
+        await _persistSessionSnapshot('completed');
+      }
+    } on NativeBridgeException catch (e) {
+      isRunning.value = false;
+      _elapsedTimer?.cancel();
+      sessionStatus.value = 'Error';
+      errorMessage.value = e.message;
+      await _persistSessionSnapshot('failed');
     }
   }
 
@@ -187,6 +266,7 @@ class TestExecutionController extends GetxController {
   Future<void> pauseTestSession() async {
     if (!isRunning.value || isPaused.value) return;
     isPaused.value = true;
+    _sessionLoop?.pause();
     sessionStatus.value = 'Paused';
     _appendTimelineStep(
       action: 'Test session paused by tester',
@@ -198,6 +278,7 @@ class TestExecutionController extends GetxController {
   Future<void> resumeTestSession() async {
     if (!isRunning.value || !isPaused.value) return;
     isPaused.value = false;
+    _sessionLoop?.resume();
     sessionStatus.value = isDemoMode.value ? 'Running (Demo)' : 'Running';
     _appendTimelineStep(
       action: 'Test session resumed',
@@ -207,6 +288,7 @@ class TestExecutionController extends GetxController {
   }
 
   Future<void> stopTestSession() async {
+    _sessionLoop?.stop();
     _elapsedTimer?.cancel();
     if (!isDemoMode.value && sessionId.value.isNotEmpty) {
       try {
@@ -243,7 +325,6 @@ class TestExecutionController extends GetxController {
           status: 'started',
         );
       case 'screen_changed':
-      case 'window_changed':
       case 'foreground_app_changed':
         _appendTimelineStep(
           action: event.action.isNotEmpty

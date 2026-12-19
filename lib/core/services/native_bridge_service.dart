@@ -212,7 +212,7 @@ class NativeBridgeService extends GetxService {
 
   /// Initiates a native testing session with approved configuration.
   Future<void> startTestSession(Map<String, Object?> config) async {
-    await _invokeUnimplemented<void>(
+    await _invokeVoid(
       ChannelConstants.methodStartTestSession,
       arguments: config,
     );
@@ -220,7 +220,7 @@ class NativeBridgeService extends GetxService {
 
   /// Stops an active native testing session.
   Future<void> stopTestSession(String sessionId) async {
-    await _invokeUnimplemented<void>(
+    await _invokeVoid(
       ChannelConstants.methodStopTestSession,
       arguments: <String, Object?>{'sessionId': sessionId},
     );
