@@ -81,9 +81,54 @@ void main() {
       );
     });
 
-    test('Phase 1+ methods explicitly throw not_implemented', () async {
+    test('Phase A2 accessibility and APK methods decode responses', () async {
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        switch (call.method) {
+          case ChannelConstants.methodIsServiceEnabled:
+            return true;
+          case ChannelConstants.methodIsAppInstalled:
+            return true;
+          case ChannelConstants.methodTapAt:
+            return true;
+          case ChannelConstants.methodGetScreen:
+            return <String, Object?>{
+              'schemaVersion': 1,
+              'packageName': 'com.smoothoperator.buggyshop',
+              'imeVisible': false,
+              'nodes': <Map<String, Object?>>[],
+            };
+          case ChannelConstants.methodPerformAction:
+            return <String, Object?>{
+              'schemaVersion': 1,
+              'ok': true,
+              'error': null,
+              'durationMs': 42,
+              'usedFallbackGesture': false,
+            };
+          default:
+            return null;
+        }
+      });
+
+      expect(await service.isServiceEnabled(), isTrue);
+      expect(await service.isAppInstalled('com.smoothoperator.buggyshop'), isTrue);
+      expect(await service.tapAt(x: 100, y: 200), isTrue);
+
+      final screen = await service.getScreen();
+      expect(screen['packageName'], equals('com.smoothoperator.buggyshop'));
+
+      final actionResult = await service.performAction(<String, Object?>{
+        'actionType': 'tap',
+        'nodeId': 'n_1',
+      });
+      expect(actionResult.ok, isTrue);
+      expect(actionResult.durationMs, equals(42));
+      expect(actionResult.usedFallbackGesture, isFalse);
+    });
+
+    test('Phase B/C unimplemented methods explicitly throw not_implemented', () async {
       await expectLater(
-        service.isServiceEnabled(),
+        service.startRecording(),
         throwsA(
           isA<NativeBridgeException>().having(
             (NativeBridgeException e) => e.isNotImplemented,
@@ -93,17 +138,7 @@ void main() {
         ),
       );
       await expectLater(
-        service.listInstalledApps(),
-        throwsA(
-          isA<NativeBridgeException>().having(
-            (NativeBridgeException e) => e.isNotImplemented,
-            'isNotImplemented',
-            isTrue,
-          ),
-        ),
-      );
-      await expectLater(
-        service.tapAt(x: 100, y: 200),
+        service.captureScreenshot(),
         throwsA(
           isA<NativeBridgeException>().having(
             (NativeBridgeException e) => e.isNotImplemented,

@@ -537,3 +537,35 @@ class NativeEvent {
   final String? screenshotPath;
   final Map<String, Object?> payload;
 }
+
+/// Structured outcome of a native accessibility action (`action_result_v1`).
+class ActionResult {
+  const ActionResult({
+    required this.ok,
+    required this.durationMs,
+    this.error,
+    this.usedFallbackGesture = false,
+  });
+
+  factory ActionResult.fromMap(Map<Object?, Object?> raw) {
+    return ActionResult(
+      ok: raw['ok'] == true,
+      durationMs: (raw['durationMs'] as num?)?.toInt() ?? 0,
+      error: raw['error']?.toString(),
+      usedFallbackGesture: raw['usedFallbackGesture'] == true,
+    );
+  }
+
+  final bool ok;
+  final String? error;
+  final int durationMs;
+  final bool usedFallbackGesture;
+
+  Map<String, Object?> toMap() => <String, Object?>{
+        'schemaVersion': 1,
+        'ok': ok,
+        'error': error,
+        'durationMs': durationMs,
+        'usedFallbackGesture': usedFallbackGesture,
+      };
+}

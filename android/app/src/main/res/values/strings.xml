@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_service_description">TestPilot Accessibility Service reads the active screen hierarchy and executes approved test actions only while a TestPilot session is running.</string>
+</resources>

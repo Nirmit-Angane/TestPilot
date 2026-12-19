@@ -73,81 +73,88 @@ class NativeBridgeService extends GetxService {
     return NativeDeviceInfo.fromMap(result);
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Returns `true` if TestPilot's AccessibilityService is enabled on Android.
   Future<bool> isServiceEnabled() async {
-    return _invokeUnimplemented<bool>(ChannelConstants.methodIsServiceEnabled);
+    return _invokeBool(ChannelConstants.methodIsServiceEnabled);
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Opens Android's system Accessibility Settings screen.
   Future<void> openAccessibilitySettings() async {
-    await _invokeUnimplemented<void>(
-      ChannelConstants.methodOpenAccessibilitySettings,
-    );
+    await _invokeVoid(ChannelConstants.methodOpenAccessibilitySettings);
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Lists launchable non-TestPilot applications installed on the device.
   Future<List<Map<String, dynamic>>> listInstalledApps() async {
-    return _invokeUnimplemented<List<Map<String, dynamic>>>(
-      ChannelConstants.methodListInstalledApps,
-    );
+    final rawList = await _invokeList(ChannelConstants.methodListInstalledApps);
+    return rawList.whereType<Map<Object?, Object?>>().map((item) {
+      final normalized = <String, dynamic>{};
+      item.forEach((Object? key, Object? value) {
+        if (key != null) normalized[key.toString()] = value;
+      });
+      return normalized;
+    }).toList();
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Launches the target application by [packageName].
   Future<void> launchApp(String packageName) async {
-    await _invokeUnimplemented<void>(
+    await _invokeVoid(
       ChannelConstants.methodLaunchApp,
       arguments: <String, Object?>{'packageName': packageName},
     );
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
-  Future<void> setTarget(String packageName) async {
-    await _invokeUnimplemented<void>(
+  /// Sets the active target package for the AccessibilityService (or `null` to idle).
+  Future<void> setTarget(String? packageName) async {
+    await _invokeVoid(
       ChannelConstants.methodSetTarget,
       arguments: <String, Object?>{'packageName': packageName},
     );
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Captures the current screen hierarchy (`screen_snapshot_v1`) from AccessibilityService.
   Future<Map<String, dynamic>> getScreen() async {
-    return _invokeUnimplemented<Map<String, dynamic>>(
-      ChannelConstants.methodGetScreen,
-    );
+    final map = await _invokeMap(ChannelConstants.methodGetScreen);
+    final normalized = <String, dynamic>{};
+    map.forEach((Object? key, Object? value) {
+      if (key != null) normalized[key.toString()] = value;
+    });
+    return normalized;
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
-  Future<bool> performAction(Map<String, Object?> actionPayload) async {
-    return _invokeUnimplemented<bool>(
+  /// Executes an accessibility action (`action_request_v1`) and returns [ActionResult].
+  Future<ActionResult> performAction(Map<String, Object?> actionPayload) async {
+    final map = await _invokeMap(
       ChannelConstants.methodPerformAction,
       arguments: actionPayload,
     );
+    return ActionResult.fromMap(map);
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Dispatches a raw accessibility tap gesture at screen coordinates ([x], [y]).
   Future<bool> tapAt({required double x, required double y}) async {
-    return _invokeUnimplemented<bool>(
+    return _invokeBool(
       ChannelConstants.methodTapAt,
       arguments: <String, Object?>{'x': x, 'y': y},
     );
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Performs a system global action (e.g. Back = 1, Home = 2, Recents = 3).
   Future<bool> globalAction(int actionCode) async {
-    return _invokeUnimplemented<bool>(
+    return _invokeBool(
       ChannelConstants.methodGlobalAction,
       arguments: <String, Object?>{'actionCode': actionCode},
     );
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Waits up to [timeoutMs] for accessibility window events to settle.
   Future<bool> waitForIdle({int timeoutMs = 3000}) async {
-    return _invokeUnimplemented<bool>(
+    return _invokeBool(
       ChannelConstants.methodWaitForIdle,
       arguments: <String, Object?>{'timeoutMs': timeoutMs},
     );
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Phase B/C placeholder — not yet implemented.
   Future<void> startRecording({String? outputPath}) async {
     await _invokeUnimplemented<void>(
       ChannelConstants.methodStartRecording,
@@ -155,7 +162,7 @@ class NativeBridgeService extends GetxService {
     );
   }
 
-  /// Phase 1+ placeholder — not yet implemented in Phase 0.
+  /// Phase B/C placeholder — not yet implemented.
   Future<String?> stopRecording() async {
     return _invokeUnimplemented<String?>(ChannelConstants.methodStopRecording);
   }
@@ -175,7 +182,7 @@ class NativeBridgeService extends GetxService {
 
   /// Checks whether [packageName] is currently installed on the device.
   Future<bool> isAppInstalled(String packageName) async {
-    return _invokeUnimplemented<bool>(
+    return _invokeBool(
       ChannelConstants.methodIsAppInstalled,
       arguments: <String, Object?>{'packageName': packageName},
     );
@@ -183,7 +190,7 @@ class NativeBridgeService extends GetxService {
 
   /// Launches Android's user-approved package installer for [filePath].
   Future<void> installApk(String filePath) async {
-    await _invokeUnimplemented<void>(
+    await _invokeVoid(
       ChannelConstants.methodInstallApk,
       arguments: <String, Object?>{'filePath': filePath},
     );
@@ -223,19 +230,37 @@ class NativeBridgeService extends GetxService {
     String method, {
     Object? arguments,
   }) async {
-    try {
-      final response = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
-        method,
-        arguments,
+    final response = await _invoke<Map<Object?, Object?>>(
+      method,
+      arguments: arguments,
+    );
+    if (response == null) {
+      throw NativeBridgeException(
+        code: 'empty_response',
+        methodName: method,
+        message: 'Native channel returned null for "$method".',
       );
-      if (response == null) {
-        throw NativeBridgeException(
-          code: 'empty_response',
-          methodName: method,
-          message: 'Native channel returned null for "$method".',
-        );
-      }
-      return response;
+    }
+    return response;
+  }
+
+  Future<bool> _invokeBool(String method, {Object? arguments}) async {
+    final response = await _invoke<bool>(method, arguments: arguments);
+    return response ?? false;
+  }
+
+  Future<void> _invokeVoid(String method, {Object? arguments}) async {
+    await _invoke<Object?>(method, arguments: arguments);
+  }
+
+  Future<List<Object?>> _invokeList(String method, {Object? arguments}) async {
+    final response = await _invoke<List<Object?>>(method, arguments: arguments);
+    return response ?? const <Object?>[];
+  }
+
+  Future<T?> _invoke<T>(String method, {Object? arguments}) async {
+    try {
+      return await _methodChannel.invokeMethod<T>(method, arguments);
     } on MissingPluginException catch (e) {
       throw NativeBridgeException(
         code: 'missing_plugin',
