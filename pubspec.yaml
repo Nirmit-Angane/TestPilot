@@ -47,6 +47,11 @@ dependencies:
   printing: ^6.0.0
   flutter_markdown: ^0.7.7+1
   video_player: ^2.14.1
+  dio: ^5.11.1
+  google_sign_in: ^7.2.0
+  app_links: ^7.2.2
+  url_launcher: ^6.3.3
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

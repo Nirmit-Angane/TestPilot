@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/services/auth_service.dart';
 import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -64,9 +65,15 @@ class WelcomeScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Center(
               child: TextButton(
-                onPressed: () {
-                  state.isGuestMode.value = true;
-                  state.isLoggedIn.value = false;
+                onPressed: () async {
+                  // Local flag only — zero network calls (§3, §15.6).
+                  if (Get.isRegistered<AuthService>()) {
+                    await Get.find<AuthService>()
+                        .setContinueWithoutAccount(true);
+                  } else {
+                    state.isGuestMode.value = true;
+                    state.isLoggedIn.value = false;
+                  }
                   Get.toNamed<void>(AppRoutes.permissions);
                 },
                 child: Text(

@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
+import '../../core/services/auth_service.dart';
+import '../../core/services/deep_link_service.dart';
 import '../../core/services/native_bridge_service.dart';
+import '../../core/services/public_api_service.dart';
+import '../../core/services/settings_sync_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/services/testpilot_state_service.dart';
 
@@ -16,14 +22,44 @@ class InitialBinding extends Bindings {
         ? Get.find<StorageService>()
         : Get.put<StorageService>(StorageService(), permanent: true);
 
-    if (!Get.isRegistered<TestPilotStateService>()) {
-      Get.put<TestPilotStateService>(
-        TestPilotStateService(
-          nativeBridge: nativeBridge,
+    final stateService = Get.isRegistered<TestPilotStateService>()
+        ? Get.find<TestPilotStateService>()
+        : Get.put<TestPilotStateService>(
+            TestPilotStateService(
+              nativeBridge: nativeBridge,
+              storageService: storageService,
+            ),
+            permanent: true,
+          );
+
+    final authService = Get.isRegistered<AuthService>()
+        ? Get.find<AuthService>()
+        : Get.put<AuthService>(
+            AuthService(storageService: storageService),
+            permanent: true,
+          );
+
+    if (!Get.isRegistered<PublicApiService>()) {
+      Get.put<PublicApiService>(PublicApiService(), permanent: true);
+    }
+
+    if (!Get.isRegistered<SettingsSyncService>()) {
+      Get.put<SettingsSyncService>(
+        SettingsSyncService(
+          authService: authService,
+          stateService: stateService,
           storageService: storageService,
         ),
         permanent: true,
       );
     }
+
+    final deepLinkService = Get.isRegistered<DeepLinkService>()
+        ? Get.find<DeepLinkService>()
+        : Get.put<DeepLinkService>(
+            DeepLinkService(authService: authService),
+            permanent: true,
+          );
+    unawaited(deepLinkService.init());
   }
 }

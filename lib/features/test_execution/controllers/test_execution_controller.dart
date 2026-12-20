@@ -6,8 +6,10 @@ import '../../../core/database/testpilot_database.dart';
 import '../../../core/models/qa_models.dart';
 import '../../../core/services/native_bridge_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../engine/ai/ai_service.dart';
 import '../../../engine/session_loop.dart';
 import '../../ai_planner/services/groq_ai_provider.dart';
+import '../../ai_setup/services/model_manager_service.dart';
 
 /// Coordinates real native test execution via `testpilot/native` &
 /// `testpilot/events` and persists session outcomes to SQLite.
@@ -41,6 +43,7 @@ class TestExecutionController extends GetxController {
   final RxList<BugReport> bugs = <BugReport>[].obs;
   final RxList<TestEvidence> evidence = <TestEvidence>[].obs;
   final RxList<String> a11yIssues = <String>[].obs;
+  final RxList<String> aiObservations = <String>[].obs;
 
   StreamSubscription<NativeEvent>? _eventSub;
   Timer? _elapsedTimer;
@@ -162,6 +165,18 @@ class TestExecutionController extends GetxController {
         ? Get.find<StorageService>()
         : null;
     final aiAdvisor = GroqAiProvider(storageService: storage);
+    final localModelPath = Get.isRegistered<ModelManagerService>()
+        ? Get.find<ModelManagerService>().stagedModelPath.value
+        : null;
+    final aiService = CompositeAiService(
+      advisor: aiAdvisor,
+      localModelPath: localModelPath,
+    );
+    await aiService.load();
+    final health = await aiService.healthCheck();
+    aiObservations.add(
+      'AI Runtime: ${health.backendLabel} (${health.modelName}, prompt ${health.promptVersion})',
+    );
     // Wait up to 4s for the launched target app to render past its splash screen.
     for (var i = 0; i < 8; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -183,6 +198,7 @@ class TestExecutionController extends GetxController {
         targetPackage: targetPackage,
         objective: objective,
         aiAdvisor: aiAdvisor,
+        aiService: aiService,
         maxSteps: maxSteps,
         callbacks: SessionLoopCallbacks(
           onScreenChanged: (String screenTitle) {
@@ -237,6 +253,19 @@ class TestExecutionController extends GetxController {
         if (sessionStatus.value == 'Running') {
           sessionStatus.value = 'Completed';
         }
+        aiObservations.add(
+          aiService.summarizeFindings(
+            bugs: bugs.toList(),
+            a11yIssues: a11yIssues.toList(),
+            totalSteps: completedSteps.value,
+          ),
+        );
+        if (aiService.metrics.totalCalls > 0) {
+          aiObservations.add(
+            'AI calls: ${aiService.metrics.totalCalls} (avg ${aiService.metrics.averageLatencyMs.round()} ms, fallbacks: ${aiService.metrics.fallbackCalls})',
+          );
+        }
+        await aiService.dispose();
         await _persistSessionSnapshot('completed');
       }
     } on NativeBridgeException catch (e) {
@@ -533,6 +562,7 @@ class TestExecutionController extends GetxController {
     bugs.clear();
     evidence.clear();
     a11yIssues.clear();
+    aiObservations.clear();
   }
 
   void _appendTimelineStep({
@@ -578,6 +608,7 @@ class TestExecutionController extends GetxController {
       bugs: bugs.toList(),
       evidence: evidence.toList(),
       a11yIssues: a11yIssues.toList(),
+      aiObservations: aiObservations.toList(),
       isDemoMode: base.isDemoMode,
     );
     try {

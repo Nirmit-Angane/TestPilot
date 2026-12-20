@@ -45,6 +45,8 @@ class TestPilotStateService extends GetxService {
   final RxDouble aiDownloadProgress = 0.44.obs;
   final RxBool aiUseWifiOnly = true.obs;
   final RxBool visionChecksEnabled = true.obs;
+  final RxInt deleteTestsOlderThanDays = 30.obs;
+  final RxList<String> dismissedTips = <String>[].obs;
   Timer? _downloadTimer;
 
   // Installed / Target Apps (22)

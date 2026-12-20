@@ -4,7 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:testpilot/app/app.dart';
 import 'package:testpilot/app/routes/app_routes.dart';
+import 'package:testpilot/core/services/auth_service.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
+import 'package:testpilot/core/services/public_api_service.dart';
+import 'package:testpilot/core/services/settings_sync_service.dart';
 import 'package:testpilot/core/services/storage_service.dart';
 import 'package:testpilot/core/services/testpilot_state_service.dart';
 
@@ -28,9 +31,22 @@ void main() {
         ),
         permanent: true,
       );
-      Get.put<TestPilotStateService>(
+      final stateService = Get.put<TestPilotStateService>(
         TestPilotStateService(
           nativeBridge: nativeBridge,
+          storageService: storageService,
+        ),
+        permanent: true,
+      );
+      final authService = Get.put<AuthService>(
+        AuthService(storageService: storageService),
+        permanent: true,
+      );
+      Get.put<PublicApiService>(PublicApiService(), permanent: true);
+      Get.put<SettingsSyncService>(
+        SettingsSyncService(
+          authService: authService,
+          stateService: stateService,
           storageService: storageService,
         ),
         permanent: true,
@@ -102,11 +118,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsWidgets);
-    await tester.scrollUntilVisible(
-      find.text('Edge & error states gallery'),
-      300,
-    );
-    await tester.tap(find.text('Edge & error states gallery'));
+    final edgeFinder = find.text('Edge & error states gallery');
+    await tester.scrollUntilVisible(edgeFinder, 200);
+    await tester.ensureVisible(edgeFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(edgeFinder);
     await tester.pumpAndSettle();
 
     expect(find.text('Empty, error and edge states'), findsOneWidget);

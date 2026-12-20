@@ -15,6 +15,7 @@ class NativeDeviceInfo {
     required this.targetSdk,
     required this.methodChannel,
     required this.eventChannel,
+    this.freeStorageBytes = 0,
   });
 
   /// Constructs a [NativeDeviceInfo] from a platform channel payload map.
@@ -39,6 +40,7 @@ class NativeDeviceInfo {
       targetSdk: (map['targetSdk'] as num?)?.toInt() ?? 0,
       methodChannel: map['methodChannel']?.toString() ?? '',
       eventChannel: map['eventChannel']?.toString() ?? '',
+      freeStorageBytes: (map['freeStorageBytes'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -77,6 +79,9 @@ class NativeDeviceInfo {
 
   /// Configured target SDK version reported by `ApplicationInfo`.
   final int targetSdk;
+
+  /// Available free internal storage bytes from Android `StatFs`.
+  final int freeStorageBytes;
 
   /// MethodChannel identifier echoed from native code.
   final String methodChannel;

@@ -3,6 +3,7 @@ package com.smoothoperator.testpilot
 import android.content.Intent
 import android.content.Context
 import android.os.Build
+import android.os.StatFs
 import android.provider.Settings
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -52,6 +53,11 @@ class NativeBridgeHandler(
         when (call.method) {
             METHOD_DEVICE_INFO -> {
                 val appInfo = applicationContext.applicationInfo
+                val freeStorageBytes = try {
+                    StatFs(applicationContext.filesDir.absolutePath).availableBytes
+                } catch (_: Throwable) {
+                    0L
+                }
                 val payload = hashMapOf<String, Any>(
                     "bridgeConnected" to true,
                     "platform" to "android",
@@ -65,6 +71,7 @@ class NativeBridgeHandler(
                     "supportedAbis" to Build.SUPPORTED_ABIS.toList(),
                     "minSdk" to appInfo.minSdkVersion,
                     "targetSdk" to appInfo.targetSdkVersion,
+                    "freeStorageBytes" to freeStorageBytes,
                     "methodChannel" to METHOD_CHANNEL_NAME,
                     "eventChannel" to EVENT_CHANNEL_NAME,
                 )

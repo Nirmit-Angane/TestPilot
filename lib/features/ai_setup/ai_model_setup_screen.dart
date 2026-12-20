@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/services/native_bridge_service.dart';
 import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -11,21 +14,73 @@ import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
+import 'services/model_manager_service.dart';
 
-/// 18._ai_model_setup — Step 2 of 2 on-device AI model download & readiness.
-class AiModelSetupScreen extends StatelessWidget {
+/// 18._ai_model_setup — Step 2 of 2 on-device AI model readiness & manifest check.
+class AiModelSetupScreen extends StatefulWidget {
   const AiModelSetupScreen({super.key});
+
+  @override
+  State<AiModelSetupScreen> createState() => _AiModelSetupScreenState();
+}
+
+class _AiModelSetupScreenState extends State<AiModelSetupScreen> {
+  late final ModelManagerService _modelManager;
+
+  @override
+  void initState() {
+    super.initState();
+    _modelManager = Get.isRegistered<ModelManagerService>()
+        ? Get.find<ModelManagerService>()
+        : Get.put<ModelManagerService>(ModelManagerService());
+    unawaited(_refreshWithDeviceStorage());
+    unawaited(_modelManager.fetchRemoteManifest());
+  }
+
+  Future<void> _refreshWithDeviceStorage() async {
+    int? freeBytes;
+    if (Get.isRegistered<NativeBridgeService>()) {
+      try {
+        final info = await Get.find<NativeBridgeService>().deviceInfo();
+        freeBytes = info.freeStorageBytes;
+      } on NativeBridgeException {
+        // Ignore on host tests where native channel isn't attached.
+      }
+    }
+    await _modelManager.refreshStatus(reportedFreeBytes: freeBytes);
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = Get.find<TestPilotStateService>();
+    const fallbackSpec = OnDeviceModelSpec.gemma4E2b;
 
     return Obx(() {
-      final progress = state.aiDownloadProgress.value;
-      final downloading = state.aiModelDownloading.value;
-      final ready = state.aiModelReady.value;
-      final percent = (progress * 100).round();
-      final downloadedGb = (1.4 * progress).toStringAsFixed(2);
+      final staged = _modelManager.hasStagedModel;
+      final manifest = _modelManager.remoteManifestModel.value;
+      final freeBytes = _modelManager.freeStorageBytes.value;
+      final freeGb = freeBytes > 0
+          ? '${(freeBytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB free'
+          : 'Storage check pending';
+      final stagedMb =
+          (_modelManager.stagedModelBytes.value / (1024 * 1024))
+              .toStringAsFixed(1);
+
+      final modelTitle = manifest?.name.isNotEmpty == true
+          ? manifest!.name
+          : fallbackSpec.fileName;
+      final runtimeLabel = manifest?.runtime.isNotEmpty == true
+          ? manifest!.runtime
+          : fallbackSpec.runtimeLabel;
+      final targetSizeLabel = manifest != null && manifest.sizeBytes > 0
+          ? '${(manifest.sizeBytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB'
+          : fallbackSpec.displaySizeGb;
+
+      final progressValue = staged
+          ? 1.0
+          : (_modelManager.isDownloading.value
+              ? _modelManager.downloadProgress.value
+              : 0.0);
 
       return TpScaffold(
         showBack: true,
@@ -33,10 +88,11 @@ class AiModelSetupScreen extends StatelessWidget {
         subtitle: 'Step 2 of 2',
         bottomBar: TpBottomActionBar(
           child: TpPrimaryButton(
-            label: ready ? 'Continue to Home' : 'Download model',
-            onPressed: ready
-                ? () => Get.offAllNamed<void>(AppRoutes.home)
-                : state.startAiDownload,
+            label: 'Continue to Home',
+            onPressed: () {
+              state.aiModelReady.value = staged;
+              Get.offAllNamed<void>(AppRoutes.home);
+            },
           ),
         ),
         body: ListView(
@@ -45,7 +101,7 @@ class AiModelSetupScreen extends StatelessWidget {
             Text('Set up the on-device AI', style: AppTypography.titleLg),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'TestPilot downloads its AI once. After that, tests run without internet.',
+              'TestPilot can stage Gemma 4 E2B (~${fallbackSpec.displaySizeGb}, requires >= 4.0 GB free) locally, and always keeps deterministic offline rules active as fallback.',
               style: AppTypography.bodyMd,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -59,54 +115,102 @@ class AiModelSetupScreen extends StatelessWidget {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          'qwen2.5-vl-3b-q4.gguf',
+                          modelTitle,
                           style: AppTypography.monoMd.copyWith(
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
                       TpStatusBadge(
-                        label: ready ? 'Ready' : 'Runs on: NPU',
-                        color: ready ? AppColors.success : AppColors.yellow500,
+                        label: staged ? 'Staged' : runtimeLabel,
+                        color: staged ? AppColors.success : AppColors.yellow500,
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    _modelManager.statusMessage.value,
+                    style: AppTypography.bodyMd,
+                  ),
+                  if (manifest != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      manifest.isPlaceholder
+                          ? 'Server manifest (${manifest.version}) is a placeholder — stage a local file or use offline rules.'
+                          : 'Manifest v${manifest.version} · ${manifest.license}',
+                      style: AppTypography.caption,
+                    ),
+                  ] else if (_modelManager.manifestError.value != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Offline: ${_modelManager.manifestError.value}',
+                      style: AppTypography.caption,
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.sm),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text('$percent%', style: AppTypography.displayMd),
                       Text(
-                        ready
-                            ? '1.40 GB of 1.40 GB • Ready'
-                            : '$downloadedGb GB of 1.4 GB • about 2 min left',
+                        staged ? '$stagedMb MB staged' : 'Target: $targetSizeLabel',
                         style: AppTypography.monoSm,
                       ),
+                      Text(freeGb, style: AppTypography.monoSm),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(999),
                     child: LinearProgressIndicator(
-                      value: ready ? 1.0 : progress,
+                      value: progressValue,
                       minHeight: 8,
                       backgroundColor: AppColors.surface4,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        ready ? AppColors.success : AppColors.yellow500,
+                        staged ? AppColors.success : AppColors.yellow500,
                       ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: <Widget>[
+                      if (manifest != null && !manifest.isPlaceholder && !staged)
+                        TpPrimaryButton(
+                          label: _modelManager.isDownloading.value
+                              ? 'Downloading…'
+                              : 'Download model',
+                          expand: false,
+                          onPressed: _modelManager.isDownloading.value
+                              ? null
+                              : () async {
+                                  final ok = await _modelManager
+                                      .downloadManifestModel();
+                                  if (ok) {
+                                    state.aiModelReady.value = true;
+                                  }
+                                },
+                        ),
                       TpSecondaryButton(
-                        label: downloading ? 'Pause' : (ready ? 'Re-verify' : 'Resume'),
+                        label: staged
+                            ? 'Replace local model'
+                            : 'Stage local model file',
                         expand: false,
-                        onPressed: downloading
-                            ? state.pauseAiDownload
-                            : state.startAiDownload,
+                        onPressed: () async {
+                          final ok = await _modelManager.importLocalModelFile();
+                          if (ok) {
+                            state.aiModelReady.value = true;
+                          }
+                        },
                       ),
+                      if (staged)
+                        OutlinedButton(
+                          onPressed: () async {
+                            await _modelManager.clearStagedModel();
+                            state.aiModelReady.value = false;
+                          },
+                          child: const Text('Remove'),
+                        ),
                     ],
                   ),
                 ],
@@ -120,7 +224,7 @@ class AiModelSetupScreen extends StatelessWidget {
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
-                      'Use Wi-Fi for the download.',
+                      'Use Wi-Fi for future manifest downloads.',
                       style: AppTypography.bodyMd.copyWith(
                         color: AppColors.textPrimary,
                       ),

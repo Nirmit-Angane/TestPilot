@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/network/api_error.dart';
+import '../../core/services/auth_service.dart';
 import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -19,49 +21,171 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _emailCtrl = TextEditingController(text: 'riya@mail.com');
+class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
+  late final TextEditingController _emailCtrl;
   final _passwordCtrl = TextEditingController();
   bool _isLoading = false;
+  bool _socialLoading = false;
+  bool _returnToHome = false;
   String? _errorText;
+  String? _infoBanner;
+  Map<String, String> _fieldErrors = const <String, String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final args = Get.arguments as Map<String, dynamic>?;
+    _emailCtrl = TextEditingController(
+      text: (args?['email'] as String?) ?? '',
+    );
+    _returnToHome = (args?['returnToHome'] as bool?) ?? false;
+    if (Get.isRegistered<AuthService>()) {
+      _infoBanner =
+          (args?['banner'] as String?) ??
+          Get.find<AuthService>().authBannerMessage.value;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      final auth = Get.find<AuthService>();
+      if (auth.hasPendingGithubSignIn && _socialLoading) {
+        Future<void>.delayed(const Duration(milliseconds: 600), () {
+          if (mounted && _socialLoading && auth.hasPendingGithubSignIn) {
+            auth.clearPendingGithubSignIn();
+            setState(() => _socialLoading = false);
+          }
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final email = _emailCtrl.text.trim();
-    final pass = _passwordCtrl.text;
-    if (!email.contains('@') || pass.isEmpty) {
-      setState(() => _errorText = 'Wrong email or password');
-      return;
+  void _navigateAfterLogin() {
+    if (_returnToHome) {
+      Get.offAllNamed<void>(AppRoutes.home);
+    } else {
+      Get.offAllNamed<void>(AppRoutes.permissions);
     }
-    if (pass == 'wrong') {
-      setState(() => _errorText = 'Wrong email or password');
+  }
+
+  Future<void> _submit() async {
+    final email = _emailCtrl.text.trim().toLowerCase();
+    final pass = _passwordCtrl.text;
+
+    final localErrors = <String, String>{};
+    if (!email.contains('@')) {
+      localErrors['email'] = 'Enter a valid email address.';
+    }
+    if (pass.isEmpty) {
+      localErrors['password'] = 'Enter your password.';
+    }
+    if (localErrors.isNotEmpty) {
+      setState(() {
+        _fieldErrors = localErrors;
+        _errorText = null;
+      });
       return;
     }
 
     setState(() {
       _errorText = null;
+      _infoBanner = null;
+      _fieldErrors = const <String, String>{};
       _isLoading = true;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    if (!mounted) return;
 
     final state = Get.find<TestPilotStateService>();
-    state.userEmail.value = email;
-    state.isLoggedIn.value = true;
-    state.isGuestMode.value = false;
-    setState(() => _isLoading = false);
-    Get.offAllNamed<void>(AppRoutes.permissions);
+    final auth = Get.find<AuthService>();
+    try {
+      await auth.login(
+        email: email,
+        password: pass,
+        keepLoggedIn: state.keepLoggedIn.value,
+      );
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _navigateAfterLogin();
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (e.code == 'EMAIL_NOT_VERIFIED') {
+        Get.toNamed<void>(
+          AppRoutes.verifyEmail,
+          arguments: <String, dynamic>{
+            'email': email,
+            'resendCooldown': 60,
+            'notice': 'Verify your email first. We sent a new code.',
+          },
+        );
+        return;
+      }
+      setState(() {
+        _fieldErrors = e.fields;
+        if (e.code == 'INVALID_CREDENTIALS') {
+          _errorText =
+              'Email or password is wrong. Signed up with Google/GitHub? Use that button.';
+        } else if (e.code == 'VALIDATION_ERROR') {
+          _errorText = e.fields['_'];
+        } else {
+          _errorText = e.userFriendlyMessage();
+        }
+      });
+    }
+  }
+
+  Future<void> _signInGoogle() async {
+    setState(() {
+      _errorText = null;
+      _infoBanner = null;
+      _socialLoading = true;
+    });
+    try {
+      final user = await Get.find<AuthService>().signInWithGoogle();
+      if (!mounted) return;
+      setState(() => _socialLoading = false);
+      if (user != null) {
+        _navigateAfterLogin();
+      }
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _socialLoading = false;
+        _errorText = e.userFriendlyMessage();
+      });
+    }
+  }
+
+  Future<void> _signInGitHub() async {
+    setState(() {
+      _errorText = null;
+      _infoBanner = null;
+      _socialLoading = true;
+    });
+    try {
+      await Get.find<AuthService>().startGitHubSignIn();
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _socialLoading = false;
+        _errorText = e.userFriendlyMessage();
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final state = Get.find<TestPilotStateService>();
+    final busy = _isLoading || _socialLoading;
 
     return TpScaffold(
       showBack: true,
@@ -76,28 +200,36 @@ class _LoginScreenState extends State<LoginScreen> {
               style: AppTypography.bodyMd,
             ),
             const SizedBox(height: AppSpacing.lg),
+            if (_infoBanner != null) ...<Widget>[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.yellow500.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusInput),
+                  border: Border.all(
+                    color: AppColors.yellow500.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Text(
+                  _infoBanner!,
+                  style: AppTypography.bodyMd.copyWith(
+                    color: AppColors.yellow500,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             TpSecondaryButton(
               label: 'Continue with GitHub',
               icon: Icons.code,
-              onPressed: () {
-                Get.snackbar(
-                  'GitHub sign-in',
-                  'Configure OAuth backend to enable GitHub login.',
-                  snackPosition: SnackPosition.BOTTOM,
-                );
-              },
+              onPressed: busy ? null : _signInGitHub,
             ),
             const SizedBox(height: AppSpacing.sm),
             TpSecondaryButton(
               label: 'Continue with Google',
               icon: Icons.account_circle_outlined,
-              onPressed: () {
-                Get.snackbar(
-                  'Google sign-in',
-                  'Configure OAuth backend to enable Google login.',
-                  snackPosition: SnackPosition.BOTTOM,
-                );
-              },
+              onPressed: busy ? null : _signInGoogle,
             ),
             const SizedBox(height: AppSpacing.lg),
             Row(
@@ -130,10 +262,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       size: 20,
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      _errorText!,
-                      style: AppTypography.bodyMd.copyWith(
-                        color: AppColors.sevCritical,
+                    Expanded(
+                      child: Text(
+                        _errorText!,
+                        style: AppTypography.bodyMd.copyWith(
+                          color: AppColors.sevCritical,
+                        ),
                       ),
                     ),
                   ],
@@ -145,6 +279,7 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _emailCtrl,
               label: 'Email',
               hintText: 'riya@mail.com',
+              errorText: _fieldErrors['email'],
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
             ),
@@ -153,6 +288,7 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _passwordCtrl,
               label: 'Password',
               hintText: 'Enter password',
+              errorText: _fieldErrors['password'],
               isPassword: true,
               onSubmitted: (_) => _submit(),
             ),
@@ -188,7 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TpPrimaryButton(
               label: 'Log in',
               isLoading: _isLoading,
-              onPressed: _submit,
+              onPressed: busy ? null : _submit,
             ),
             const SizedBox(height: AppSpacing.md),
             Center(
@@ -204,9 +340,15 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             Center(
               child: TextButton(
-                onPressed: () {
-                  state.isGuestMode.value = true;
-                  state.isLoggedIn.value = false;
+                onPressed: () async {
+                  // Local flag only — zero network calls (§3, §15.6).
+                  if (Get.isRegistered<AuthService>()) {
+                    await Get.find<AuthService>()
+                        .setContinueWithoutAccount(true);
+                  } else {
+                    state.isGuestMode.value = true;
+                    state.isLoggedIn.value = false;
+                  }
                   Get.offAllNamed<void>(AppRoutes.permissions);
                 },
                 child: Text(

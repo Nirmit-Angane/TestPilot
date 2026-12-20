@@ -5,6 +5,7 @@ import '../core/services/native_bridge_service.dart';
 import '../features/ai_planner/services/groq_ai_provider.dart';
 import '../features/ai_planner/validators/safety_guard.dart';
 import 'actions/action_runner.dart';
+import 'ai/ai_service.dart';
 import 'explorer/explorer.dart';
 import 'explorer/input_factory.dart';
 import 'oracles/oracles.dart';
@@ -71,6 +72,7 @@ class SessionLoop {
     required int maxSteps,
     String objective = '',
     AiActionAdvisor? aiAdvisor,
+    AiService? aiService,
     InputFactory? inputFactory,
     CredentialMasker masker = const CredentialMasker(),
     SessionLoopCallbacks callbacks = const SessionLoopCallbacks(),
@@ -195,16 +197,24 @@ class SessionLoop {
 
       final hasNoInteractiveNodes =
           screen.elements.where((ElementRef e) => e.isInteractive).isEmpty;
-      if (aiAdvisor != null &&
+      if ((aiService != null || aiAdvisor != null) &&
           (proposed.actionType == ExplorerActionType.done ||
               hasNoInteractiveNodes)) {
         stepScreenshotPath ??= await _tryCaptureScreenshot();
-        final aiProposed = await aiAdvisor.proposeNextAction(
-          objective: objective,
-          screen: screen,
-          recentSteps: recentStepDescriptions,
-          screenshotPath: stepScreenshotPath,
-        );
+        final aiProposed = aiService != null
+            ? await aiService.chooseNextAction(
+                objective: objective,
+                screen: screen,
+                recentSteps: recentStepDescriptions,
+                screenshotPath: stepScreenshotPath,
+                masker: masker,
+              )
+            : await aiAdvisor!.proposeNextAction(
+                objective: objective,
+                screen: screen,
+                recentSteps: recentStepDescriptions,
+                screenshotPath: stepScreenshotPath,
+              );
         if (aiProposed != null) {
           proposed = aiProposed;
         } else if (aiAdvisor is GroqAiProvider &&

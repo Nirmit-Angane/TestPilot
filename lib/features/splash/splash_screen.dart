@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/services/auth_service.dart';
+import '../../core/services/public_api_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/testpilot_logo.dart';
 
-/// 01._splash — Branded crash-test target splash screen.
+/// 01._splash — Branded crash-test target splash screen with session bootstrap.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.autoNavigate = true});
 
@@ -35,10 +39,36 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (widget.autoNavigate) {
       _progressController.forward(from: 0.25);
-      Future<void>.delayed(const Duration(milliseconds: 1500), () {
-        if (!mounted) return;
+      unawaited(_bootstrapAndRoute());
+    }
+  }
+
+  Future<void> _bootstrapAndRoute() async {
+    final minDelay = Future<void>.delayed(const Duration(milliseconds: 1300));
+
+    BootstrapOutcome outcome = BootstrapOutcome.signedOut;
+    if (Get.isRegistered<AuthService>()) {
+      outcome = await Get.find<AuthService>().bootstrap();
+    }
+    if (Get.isRegistered<PublicApiService>()) {
+      unawaited(Get.find<PublicApiService>().checkForAppUpdate());
+    }
+
+    await minDelay;
+    if (!mounted) return;
+
+    switch (outcome) {
+      case BootstrapOutcome.authenticated:
+      case BootstrapOutcome.offlineAuthenticated:
+      case BootstrapOutcome.guest:
+        Get.offAllNamed<void>(AppRoutes.home);
+        break;
+      case BootstrapOutcome.sessionRevoked:
+        Get.offAllNamed<void>(AppRoutes.login);
+        break;
+      case BootstrapOutcome.signedOut:
         Get.offAllNamed<void>(AppRoutes.onboarding);
-      });
+        break;
     }
   }
 
