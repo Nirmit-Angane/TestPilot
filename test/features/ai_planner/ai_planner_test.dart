@@ -1,10 +1,20 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/core/constants/channel_constants.dart';
 import 'package:testpilot/core/models/qa_models.dart';
+import 'package:testpilot/core/services/native_bridge_service.dart';
+import 'package:testpilot/features/ai_planner/controllers/ai_planner_controller.dart';
 import 'package:testpilot/features/ai_planner/services/ai_provider.dart';
+import 'package:testpilot/features/ai_planner/services/on_device_ai_provider.dart';
 import 'package:testpilot/features/ai_planner/services/scenario_generator.dart';
 import 'package:testpilot/features/ai_planner/services/test_instruction_parser.dart';
 import 'package:testpilot/features/ai_planner/validators/output_validator.dart';
 import 'package:testpilot/features/ai_planner/validators/safety_guard.dart';
+import 'package:testpilot/features/ai_setup/services/model_manager_service.dart';
 
 class _FakeAiProvider implements AIProvider {
   _FakeAiProvider(this._responses);
@@ -103,6 +113,101 @@ void main() {
       expect(goodProvider.calls, equals(1));
       expect(result.usedRuleBasedFallback, isFalse);
       expect(result.scenarios.first.source, equals('ai'));
+    });
+
+    test('AiPlannerController uses OnDeviceAiProvider when model is staged', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      Get.reset();
+      Get.testMode = true;
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+
+      final tempDir = await Directory.systemTemp.createTemp('testpilot_planner_');
+      final modelsDir = Directory('${tempDir.path}/models')..createSync(recursive: true);
+      final modelFile = File('${modelsDir.path}/gemma-4-E2B-it.litertlm');
+      await modelFile.writeAsBytes(List<int>.filled(64, 1));
+
+      const channel = MethodChannel(ChannelConstants.nativeMethodChannel);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        switch (call.method) {
+          case ChannelConstants.methodGetModelDownloadStatus:
+            return <String, Object?>{'state': 'idle'};
+          case ChannelConstants.methodLoadLocalModel:
+            return <String, Object?>{
+              'loaded': true,
+              'backend': 'GPU',
+              'modelPath': modelFile.path,
+            };
+          case ChannelConstants.methodGenerateLocalAiText:
+            return <String, Object?>{
+              'text': '''Here is the plan:
+```json
+{
+  "objective": "Test shopping checkout flow",
+  "scenarios": [
+    {
+      "name": "Add item to cart and check badge",
+      "priority": "high",
+      "steps": [
+        {"action": "Tap Add to Cart", "expected": "Cart badge increments to 1"}
+      ]
+    }
+  ]
+}
+```''',
+              'backend': 'GPU',
+              'latencyMs': 420,
+            };
+          default:
+            throw MissingPluginException('Unmocked ${call.method}');
+        }
+      });
+
+      addTearDown(() async {
+        messenger.setMockMethodCallHandler(channel, null);
+        Get.reset();
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final bridge = Get.put<NativeBridgeService>(NativeBridgeService());
+      final manager = Get.put<ModelManagerService>(
+        ModelManagerService(
+          nativeBridge: bridge,
+          modelsDirectoryResolver: () async => modelsDir,
+          defaultSpec: const OnDeviceModelSpec(
+            id: 'decision-llm',
+            fileName: 'gemma-4-E2B-it.litertlm',
+            displaySizeGb: '2.5 GB',
+            expectedSizeBytes: 64,
+            minFreeStorageBytes: 4294967296,
+            runtimeLabel: 'litert-lm',
+          ),
+        ),
+      );
+
+      final controller = AiPlannerController(
+        aiProvider: CompositePlannerAIProvider(
+          onDeviceProvider: OnDeviceAiProvider(
+            modelManager: manager,
+            nativeBridge: bridge,
+          ),
+        ),
+      );
+
+      await controller.generatePlan(
+        objective: 'Test shopping checkout flow',
+        categories: const <TestCategory>[TestCategory.functional],
+      );
+
+      expect(manager.hasStagedModel, isTrue);
+      expect(controller.usedRuleBasedFallback.value, isFalse);
+      expect(controller.diagnosticNote.value, isNull);
+      expect(controller.providerName.value, equals('Gemma 4 E2B (GPU)'));
+      expect(controller.scenarios, hasLength(1));
+      expect(controller.scenarios.first.source, equals('ai'));
     });
   });
 }

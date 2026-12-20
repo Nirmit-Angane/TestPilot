@@ -36,4 +36,8 @@ abstract final class ChannelConstants {
   static const String methodPauseModelDownload = 'pauseModelDownload';
   static const String methodCancelModelDownload = 'cancelModelDownload';
   static const String methodGetModelDownloadStatus = 'getModelDownloadStatus';
+  static const String methodLoadLocalModel = 'loadLocalModel';
+  static const String methodUnloadLocalModel = 'unloadLocalModel';
+  static const String methodGetLocalModelStatus = 'getLocalModelStatus';
+  static const String methodGenerateLocalAiText = 'generateLocalAiText';
 }

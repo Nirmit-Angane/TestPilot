@@ -4,6 +4,7 @@ import '../../../core/models/qa_models.dart';
 import '../../../core/services/storage_service.dart';
 import '../services/ai_provider.dart';
 import '../services/groq_ai_provider.dart';
+import '../services/on_device_ai_provider.dart';
 import '../services/scenario_generator.dart';
 import '../services/test_case_generator.dart';
 
@@ -15,10 +16,13 @@ class AiPlannerController extends GetxController {
   }) : _scenarioGenerator = ScenarioGenerator(
           aiProvider:
               aiProvider ??
-              GroqAiProvider(
-                storageService: Get.isRegistered<StorageService>()
-                    ? Get.find<StorageService>()
-                    : null,
+              CompositePlannerAIProvider(
+                onDeviceProvider: OnDeviceAiProvider(),
+                cloudFallbackProvider: GroqAiProvider(
+                  storageService: Get.isRegistered<StorageService>()
+                      ? Get.find<StorageService>()
+                      : null,
+                ),
               ),
         );
 
@@ -28,6 +32,7 @@ class AiPlannerController extends GetxController {
   final RxBool isGenerating = false.obs;
   final RxBool usedRuleBasedFallback = true.obs;
   final RxnString diagnosticNote = RxnString();
+  final RxnString providerName = RxnString();
   final RxList<TestScenario> scenarios = <TestScenario>[].obs;
 
   Future<void> generatePlan({
@@ -44,6 +49,7 @@ class AiPlannerController extends GetxController {
       );
       usedRuleBasedFallback.value = result.usedRuleBasedFallback;
       diagnosticNote.value = result.diagnosticNote;
+      providerName.value = result.providerName;
       scenarios.assignAll(
         testCaseGenerator.populateTestCases(result.scenarios),
       );

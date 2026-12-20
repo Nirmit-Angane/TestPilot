@@ -164,12 +164,14 @@ class CompositeAiService implements AiService {
   CompositeAiService({
     this.advisor,
     this.localModelPath,
-    this.localModelName = 'gemma-4-e2b-it.litertlm',
+    this.localModelName = 'gemma-4-E2B-it.litertlm',
+    this.localBackendLabel = 'LiteRT-LM',
   });
 
   final AiActionAdvisor? advisor;
   final String? localModelPath;
   final String localModelName;
+  final String localBackendLabel;
   final AiMetrics _metrics = AiMetrics();
   int _lastLatencyMs = 0;
 
@@ -184,6 +186,16 @@ class CompositeAiService implements AiService {
 
   @override
   Future<AiHealthStatus> healthCheck() async {
+    if (localModelPath != null && localModelPath!.isNotEmpty) {
+      return AiHealthStatus(
+        isReady: true,
+        backendLabel: 'On-device $localBackendLabel',
+        modelName: localModelName,
+        promptVersion: AiService.currentPromptVersion,
+        lastLatencyMs: _lastLatencyMs,
+        failureCount: _metrics.failedCalls,
+      );
+    }
     if (advisor is GroqAiProvider) {
       final key = await (advisor as GroqAiProvider).resolveApiKey();
       if (key != null && key.isNotEmpty) {
@@ -198,10 +210,8 @@ class CompositeAiService implements AiService {
       }
     }
     return AiHealthStatus(
-      isReady: localModelPath != null && localModelPath!.isNotEmpty,
-      backendLabel: localModelPath != null && localModelPath!.isNotEmpty
-          ? 'GPU / CPU fallback (model staged)'
-          : 'Rules-only fallback',
+      isReady: false,
+      backendLabel: 'Rules-only fallback',
       modelName: localModelName,
       promptVersion: AiService.currentPromptVersion,
       lastLatencyMs: _lastLatencyMs,

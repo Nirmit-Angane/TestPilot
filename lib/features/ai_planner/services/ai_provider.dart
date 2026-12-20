@@ -4,11 +4,13 @@ class AIResponse {
     required this.rawText,
     required this.providerName,
     this.isAvailable = true,
+    this.unavailableReason,
   });
 
   final String rawText;
   final String providerName;
   final bool isAvailable;
+  final String? unavailableReason;
 }
 
 /// Provider-independent interface for generating structured test plans.

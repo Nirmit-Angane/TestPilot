@@ -283,6 +283,59 @@ class NativeBridgeService extends GetxService {
     return normalized;
   }
 
+  /// Loads a verified `.litertlm` model into the native LiteRT-LM runtime.
+  Future<Map<String, dynamic>> loadLocalModel(String modelPath) async {
+    final map = await _invokeMap(
+      ChannelConstants.methodLoadLocalModel,
+      arguments: <String, Object?>{'modelPath': modelPath},
+    );
+    final normalized = <String, dynamic>{};
+    map.forEach((Object? key, Object? value) {
+      if (key != null) normalized[key.toString()] = value;
+    });
+    return normalized;
+  }
+
+  /// Unloads the native LiteRT-LM model to free RAM.
+  Future<void> unloadLocalModel() async {
+    await _invokeVoid(ChannelConstants.methodUnloadLocalModel);
+  }
+
+  /// Queries whether the native LiteRT-LM engine currently has a model loaded.
+  Future<Map<String, dynamic>> getLocalModelStatus() async {
+    final map = await _invokeMap(ChannelConstants.methodGetLocalModelStatus);
+    final normalized = <String, dynamic>{};
+    map.forEach((Object? key, Object? value) {
+      if (key != null) normalized[key.toString()] = value;
+    });
+    return normalized;
+  }
+
+  /// Runs on-device LiteRT-LM text/vision inference and returns the generated text.
+  Future<Map<String, dynamic>> generateLocalAiText({
+    required String userPrompt,
+    String systemPrompt = '',
+    String? modelPath,
+    String? imagePath,
+    double temperature = 0.2,
+  }) async {
+    final map = await _invokeMap(
+      ChannelConstants.methodGenerateLocalAiText,
+      arguments: <String, Object?>{
+        'userPrompt': userPrompt,
+        'systemPrompt': systemPrompt,
+        'modelPath': modelPath,
+        'imagePath': imagePath,
+        'temperature': temperature,
+      },
+    );
+    final normalized = <String, dynamic>{};
+    map.forEach((Object? key, Object? value) {
+      if (key != null) normalized[key.toString()] = value;
+    });
+    return normalized;
+  }
+
   Future<Map<Object?, Object?>> _invokeMap(
     String method, {
     Object? arguments,

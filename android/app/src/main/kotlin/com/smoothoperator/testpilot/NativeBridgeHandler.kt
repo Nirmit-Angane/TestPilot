@@ -49,6 +49,10 @@ class NativeBridgeHandler(
         const val METHOD_PAUSE_MODEL_DOWNLOAD = "pauseModelDownload"
         const val METHOD_CANCEL_MODEL_DOWNLOAD = "cancelModelDownload"
         const val METHOD_GET_MODEL_DOWNLOAD_STATUS = "getModelDownloadStatus"
+        const val METHOD_LOAD_LOCAL_MODEL = "loadLocalModel"
+        const val METHOD_UNLOAD_LOCAL_MODEL = "unloadLocalModel"
+        const val METHOD_GET_LOCAL_MODEL_STATUS = "getLocalModelStatus"
+        const val METHOD_GENERATE_LOCAL_AI_TEXT = "generateLocalAiText"
     }
 
     private var eventSink: EventChannel.EventSink? = null
@@ -373,6 +377,63 @@ class NativeBridgeHandler(
 
             METHOD_GET_MODEL_DOWNLOAD_STATUS -> {
                 result.success(ModelDownloadService.getStatusMap())
+            }
+
+            METHOD_LOAD_LOCAL_MODEL -> {
+                val modelPath = call.argument<String>("modelPath")
+                if (modelPath.isNullOrBlank()) {
+                    result.error("invalid_args", "modelPath is required", null)
+                    return
+                }
+                LocalLlmManager.loadModelAsync(applicationContext, modelPath) { outcome ->
+                    outcome.onSuccess { status -> result.success(status) }
+                    outcome.onFailure { err ->
+                        result.error(
+                            "local_model_load_failed",
+                            err.message ?: "Failed to load on-device model",
+                            null,
+                        )
+                    }
+                }
+            }
+
+            METHOD_UNLOAD_LOCAL_MODEL -> {
+                LocalLlmManager.unloadModelAsync {
+                    result.success(null)
+                }
+            }
+
+            METHOD_GET_LOCAL_MODEL_STATUS -> {
+                result.success(LocalLlmManager.getStatusMap())
+            }
+
+            METHOD_GENERATE_LOCAL_AI_TEXT -> {
+                val modelPath = call.argument<String>("modelPath")
+                val systemPrompt = call.argument<String>("systemPrompt") ?: ""
+                val userPrompt = call.argument<String>("userPrompt")
+                val imagePath = call.argument<String>("imagePath")
+                val temperature = call.argument<Number>("temperature")?.toDouble() ?: 0.2
+                if (userPrompt.isNullOrBlank()) {
+                    result.error("invalid_args", "userPrompt is required", null)
+                    return
+                }
+                LocalLlmManager.generateTextAsync(
+                    context = applicationContext,
+                    modelPath = modelPath,
+                    systemPrompt = systemPrompt,
+                    userPrompt = userPrompt,
+                    imagePath = imagePath,
+                    temperature = temperature,
+                ) { outcome ->
+                    outcome.onSuccess { payload -> result.success(payload) }
+                    outcome.onFailure { err ->
+                        result.error(
+                            "local_model_inference_failed",
+                            err.message ?: "On-device inference failed",
+                            null,
+                        )
+                    }
+                }
             }
 
             else -> result.notImplemented()

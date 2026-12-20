@@ -201,5 +201,48 @@ void main() {
       expect(status['state'], equals('downloading'));
       expect(status['downloadedBytes'], equals(1024));
     });
+
+    test('local LiteRT-LM inference bridge methods pass args and decode responses', () async {
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        switch (call.method) {
+          case ChannelConstants.methodLoadLocalModel:
+            return <String, Object?>{
+              'loaded': true,
+              'backend': 'GPU',
+              'modelPath': call.arguments['modelPath'],
+            };
+          case ChannelConstants.methodGetLocalModelStatus:
+            return <String, Object?>{
+              'loaded': true,
+              'backend': 'GPU',
+              'modelPath': '/models/gemma-4-E2B-it.litertlm',
+            };
+          case ChannelConstants.methodGenerateLocalAiText:
+            return <String, Object?>{
+              'text': '{"objective":"Test","scenarios":[]}',
+              'backend': 'GPU',
+              'latencyMs': 310,
+            };
+          default:
+            return null;
+        }
+      });
+
+      final loadRes = await service.loadLocalModel('/models/gemma-4-E2B-it.litertlm');
+      expect(loadRes['loaded'], isTrue);
+      expect(loadRes['backend'], equals('GPU'));
+
+      final statusRes = await service.getLocalModelStatus();
+      expect(statusRes['loaded'], isTrue);
+
+      final genRes = await service.generateLocalAiText(
+        userPrompt: 'Generate test plan',
+        systemPrompt: 'Respond in JSON',
+      );
+      expect(genRes['text'], contains('scenarios'));
+      expect(genRes['backend'], equals('GPU'));
+
+      await service.unloadLocalModel();
+    });
   });
 }

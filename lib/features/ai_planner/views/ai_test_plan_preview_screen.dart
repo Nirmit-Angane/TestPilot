@@ -121,6 +121,7 @@ class _AiTestPlanPreviewScreenState extends State<AiTestPlanPreviewScreen> {
 
         final note = _planner.diagnosticNote.value;
         final fallback = _planner.usedRuleBasedFallback.value;
+        final provider = _planner.providerName.value;
 
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.margin),
@@ -128,7 +129,11 @@ class _AiTestPlanPreviewScreenState extends State<AiTestPlanPreviewScreen> {
             Row(
               children: <Widget>[
                 TpStatusBadge(
-                  label: fallback ? 'Rule-based fallback' : 'AI-generated plan',
+                  label: fallback
+                      ? 'Rule-based fallback'
+                      : (provider != null && provider.isNotEmpty
+                          ? 'AI plan · $provider'
+                          : 'AI-generated plan'),
                   color: fallback ? AppColors.info : AppColors.sevPossible,
                 ),
                 const SizedBox(width: AppSpacing.sm),

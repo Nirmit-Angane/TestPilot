@@ -12,12 +12,14 @@ class ScenarioGenerationResult {
     required this.scenarios,
     required this.usedRuleBasedFallback,
     this.diagnosticNote,
+    this.providerName,
   });
 
   final String objective;
   final List<TestScenario> scenarios;
   final bool usedRuleBasedFallback;
   final String? diagnosticNote;
+  final String? providerName;
 }
 
 /// Generates validated, safety-filtered [TestScenario] lists via [AIProvider]
@@ -58,7 +60,8 @@ class ScenarioGenerator {
         userPrompt: userPrompt,
       );
       if (!response.isAvailable) {
-        lastFailure = 'No on-device AI model loaded; used rule-based planner.';
+        lastFailure = response.unavailableReason ??
+            'No on-device AI model loaded; used rule-based planner.';
         break;
       }
       try {
@@ -72,6 +75,7 @@ class ScenarioGenerator {
             objective: validated.objective,
             scenarios: safeScenarios,
             usedRuleBasedFallback: false,
+            providerName: response.providerName,
           );
         }
         lastFailure = 'All AI scenarios were blocked by SafetyGuard.';

@@ -9,6 +9,7 @@ import '../../../core/services/storage_service.dart';
 import '../../../engine/ai/ai_service.dart';
 import '../../../engine/session_loop.dart';
 import '../../ai_planner/services/groq_ai_provider.dart';
+import '../../ai_planner/services/on_device_ai_provider.dart';
 import '../../ai_setup/services/model_manager_service.dart';
 
 /// Coordinates real native test execution via `testpilot/native` &
@@ -164,13 +165,27 @@ class TestExecutionController extends GetxController {
     final storage = Get.isRegistered<StorageService>()
         ? Get.find<StorageService>()
         : null;
-    final aiAdvisor = GroqAiProvider(storageService: storage);
-    final localModelPath = Get.isRegistered<ModelManagerService>()
-        ? Get.find<ModelManagerService>().stagedModelPath.value
+    final modelManager = Get.isRegistered<ModelManagerService>()
+        ? Get.find<ModelManagerService>()
         : null;
+    if (modelManager != null && !modelManager.hasStagedModel) {
+      await modelManager.refreshStatus();
+    }
+    final localModelPath = modelManager?.stagedModelPath.value;
+    final groqAdvisor = GroqAiProvider(storageService: storage);
+    final aiAdvisor = (localModelPath != null && localModelPath.isNotEmpty)
+        ? CompositeActionAdvisor(
+            primary: OnDeviceAiProvider(
+              modelManager: modelManager,
+              nativeBridge: nativeBridge,
+            ),
+            fallback: groqAdvisor,
+          )
+        : groqAdvisor;
     final aiService = CompositeAiService(
       advisor: aiAdvisor,
       localModelPath: localModelPath,
+      localBackendLabel: modelManager?.activeBackendLabel.value ?? 'LiteRT-LM',
     );
     await aiService.load();
     final health = await aiService.healthCheck();

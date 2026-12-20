@@ -90,6 +90,7 @@ class ModelManagerService extends GetxService {
   final RxBool isVerifying = false.obs;
   final RxBool isLoadingModel = false.obs;
   final RxBool isModelLoaded = false.obs;
+  final RxString activeBackendLabel = 'litert-lm'.obs;
   final RxInt downloadedBytes = 0.obs;
   final RxInt totalBytes = 0.obs;
   final RxDouble downloadProgress = 0.0.obs;
@@ -702,14 +703,28 @@ class ModelManagerService extends GetxService {
       if (modelLoader != null) {
         loaded = await modelLoader!(modelFile.path, modelName);
       } else {
-        final service = CompositeAiService(
-          localModelPath: modelFile.path,
-          localModelName: modelFile.uri.pathSegments.last,
-        );
-        await service.load();
-        final health = await service.healthCheck();
-        loaded = health.isReady;
-        await service.dispose();
+        final bridge = _nativeBridge;
+        if (bridge != null) {
+          try {
+            final res = await bridge.loadLocalModel(modelFile.path);
+            loaded = res['loaded'] == true;
+            final backend = res['backend']?.toString();
+            if (backend != null && backend.isNotEmpty) {
+              activeBackendLabel.value = backend;
+            }
+          } on NativeBridgeException catch (e) {
+            if (!e.isNotImplemented) {
+              isModelLoaded.value = false;
+              _syncGlobalAiReady(false);
+              downloadError.value = 'Failed to initialize on-device model: ${e.message}';
+              statusMessage.value = downloadError.value!;
+              return false;
+            }
+            loaded = await _verifyDartCompositeService(modelFile);
+          }
+        } else {
+          loaded = await _verifyDartCompositeService(modelFile);
+        }
       }
 
       if (!loaded) {
@@ -748,6 +763,17 @@ class ModelManagerService extends GetxService {
     } finally {
       isLoadingModel.value = false;
     }
+  }
+
+  Future<bool> _verifyDartCompositeService(File modelFile) async {
+    final service = CompositeAiService(
+      localModelPath: modelFile.path,
+      localModelName: modelFile.uri.pathSegments.last,
+    );
+    await service.load();
+    final health = await service.healthCheck();
+    await service.dispose();
+    return health.isReady;
   }
 
   void _ensureNativeEventListener() {
@@ -894,6 +920,13 @@ class ModelManagerService extends GetxService {
   }
 
   Future<void> clearStagedModel() async {
+    if (_nativeBridge != null) {
+      try {
+        await _nativeBridge!.unloadLocalModel();
+      } on NativeBridgeException {
+        // Ignore on host tests.
+      }
+    }
     if (_usingNativeDownload && _nativeBridge != null) {
       try {
         await _nativeBridge!.cancelModelDownload();

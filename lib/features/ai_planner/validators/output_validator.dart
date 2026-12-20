@@ -105,12 +105,18 @@ class OutputValidator {
   }
 
   String _stripMarkdownFences(String input) {
-    final trimmed = input.trim();
-    if (!trimmed.startsWith('```')) return trimmed;
-    final lines = trimmed.split('\n');
-    if (lines.length >= 2 && lines.last.trim().startsWith('```')) {
-      return lines.sublist(1, lines.length - 1).join('\n');
+    var text = input.trim();
+    if (text.startsWith('```')) {
+      final lines = text.split('\n');
+      if (lines.length >= 2 && lines.last.trim().startsWith('```')) {
+        text = lines.sublist(1, lines.length - 1).join('\n').trim();
+      }
     }
-    return trimmed;
+    final start = text.indexOf('{');
+    final end = text.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      return text.substring(start, end + 1);
+    }
+    return text;
   }
 }
