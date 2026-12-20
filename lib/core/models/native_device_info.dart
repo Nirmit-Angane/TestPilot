@@ -16,6 +16,7 @@ class NativeDeviceInfo {
     required this.methodChannel,
     required this.eventChannel,
     this.freeStorageBytes = 0,
+    this.externalFilesDir = '',
   });
 
   /// Constructs a [NativeDeviceInfo] from a platform channel payload map.
@@ -41,6 +42,7 @@ class NativeDeviceInfo {
       methodChannel: map['methodChannel']?.toString() ?? '',
       eventChannel: map['eventChannel']?.toString() ?? '',
       freeStorageBytes: (map['freeStorageBytes'] as num?)?.toInt() ?? 0,
+      externalFilesDir: map['externalFilesDir']?.toString() ?? '',
     );
   }
 
@@ -82,6 +84,9 @@ class NativeDeviceInfo {
 
   /// Available free internal storage bytes from Android `StatFs`.
   final int freeStorageBytes;
+
+  /// App-specific external files directory path on Android.
+  final String externalFilesDir;
 
   /// MethodChannel identifier echoed from native code.
   final String methodChannel;

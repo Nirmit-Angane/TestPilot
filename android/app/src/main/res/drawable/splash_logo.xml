@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="176dp"
+    android:height="176dp"
+    android:viewportWidth="176"
+    android:viewportHeight="176">
+
+    <!-- Outer yellow ring (center 88,88; r=40; strokeWidth=8) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F5C400"
+        android:strokeWidth="8"
+        android:pathData="M88,48 A40,40 0 1,0 88,128 A40,40 0 1,0 88,48 Z" />
+
+    <!-- Top-right filled quadrant -->
+    <path
+        android:fillColor="#F5C400"
+        android:pathData="M88,48 A40,40 0 0,1 128,88 L88,88 Z" />
+
+    <!-- Bottom-left filled quadrant -->
+    <path
+        android:fillColor="#F5C400"
+        android:pathData="M88,128 A40,40 0 0,1 48,88 L88,88 Z" />
+
+    <!-- Center hairlines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#17181B"
+        android:strokeWidth="2"
+        android:pathData="M88,52 L88,124 M52,88 L124,88" />
+</vector>

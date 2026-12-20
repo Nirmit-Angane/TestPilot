@@ -9,6 +9,7 @@ import '../../core/services/public_api_service.dart';
 import '../../core/services/settings_sync_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/services/testpilot_state_service.dart';
+import '../../features/ai_setup/services/model_manager_service.dart';
 
 /// Registers application-wide services with GetX dependency injection.
 class InitialBinding extends Bindings {
@@ -52,6 +53,14 @@ class InitialBinding extends Bindings {
         ),
         permanent: true,
       );
+    }
+
+    if (!Get.isRegistered<ModelManagerService>()) {
+      final modelManager = Get.put<ModelManagerService>(
+        ModelManagerService(),
+        permanent: true,
+      );
+      unawaited(modelManager.refreshStatus());
     }
 
     final deepLinkService = Get.isRegistered<DeepLinkService>()

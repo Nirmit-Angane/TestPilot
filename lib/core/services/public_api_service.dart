@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -37,10 +39,27 @@ class PublicApiService extends GetxService {
     }
   }
 
-  Future<List<ManifestModelEntry>> fetchModelManifest() async {
+  Future<List<ManifestModelEntry>> fetchModelManifest({
+    String? manifestUrl,
+  }) async {
+    final targetUrl = (manifestUrl != null && manifestUrl.trim().isNotEmpty)
+        ? manifestUrl.trim()
+        : Env.modelManifestUrl;
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/model/manifest');
-      final list = (res.data?['models'] as List<dynamic>?) ?? const <dynamic>[];
+      final res = await _dio.get<dynamic>(
+        targetUrl,
+        options: Options(responseType: ResponseType.plain),
+      );
+      final rawData = res.data;
+      final Map<String, dynamic> decoded;
+      if (rawData is Map<String, dynamic>) {
+        decoded = rawData;
+      } else if (rawData is String && rawData.trim().isNotEmpty) {
+        decoded = jsonDecode(rawData) as Map<String, dynamic>;
+      } else {
+        throw const FormatException('Empty or invalid manifest JSON');
+      }
+      final list = (decoded['models'] as List<dynamic>?) ?? const <dynamic>[];
       return list
           .map(
             (dynamic e) =>
@@ -49,6 +68,12 @@ class PublicApiService extends GetxService {
           .toList();
     } on DioException catch (e) {
       throw ApiError.fromDio(e);
+    } on FormatException catch (e) {
+      throw ApiError(
+        null,
+        'INVALID_MANIFEST',
+        'Could not parse model manifest: ${e.message}',
+      );
     }
   }
 

@@ -240,6 +240,49 @@ class NativeBridgeService extends GetxService {
     );
   }
 
+  /// Starts or resumes a foreground-service model download with HTTP Range support.
+  Future<void> startModelDownload({
+    required String url,
+    required String destPath,
+    required int expectedBytes,
+    required String sha256,
+    required String modelName,
+  }) async {
+    await _invokeVoid(
+      ChannelConstants.methodStartModelDownload,
+      arguments: <String, Object?>{
+        'url': url,
+        'destPath': destPath,
+        'expectedBytes': expectedBytes,
+        'sha256': sha256,
+        'modelName': modelName,
+      },
+    );
+  }
+
+  /// Pauses an active foreground-service model download while keeping `.part`.
+  Future<void> pauseModelDownload() async {
+    await _invokeVoid(ChannelConstants.methodPauseModelDownload);
+  }
+
+  /// Cancels an active/paused model download and deletes `.part`.
+  Future<void> cancelModelDownload({String? destPath}) async {
+    await _invokeVoid(
+      ChannelConstants.methodCancelModelDownload,
+      arguments: <String, Object?>{'destPath': destPath},
+    );
+  }
+
+  /// Returns current state of the native [ModelDownloadService].
+  Future<Map<String, dynamic>> getModelDownloadStatus() async {
+    final map = await _invokeMap(ChannelConstants.methodGetModelDownloadStatus);
+    final normalized = <String, dynamic>{};
+    map.forEach((Object? key, Object? value) {
+      if (key != null) normalized[key.toString()] = value;
+    });
+    return normalized;
+  }
+
   Future<Map<Object?, Object?>> _invokeMap(
     String method, {
     Object? arguments,

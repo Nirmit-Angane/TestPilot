@@ -45,6 +45,10 @@ class NativeBridgeHandler(
         const val METHOD_START_TEST_SESSION = "startTestSession"
         const val METHOD_STOP_TEST_SESSION = "stopTestSession"
         const val METHOD_TRIM_CLIP = "trimClip"
+        const val METHOD_START_MODEL_DOWNLOAD = "startModelDownload"
+        const val METHOD_PAUSE_MODEL_DOWNLOAD = "pauseModelDownload"
+        const val METHOD_CANCEL_MODEL_DOWNLOAD = "cancelModelDownload"
+        const val METHOD_GET_MODEL_DOWNLOAD_STATUS = "getModelDownloadStatus"
     }
 
     private var eventSink: EventChannel.EventSink? = null
@@ -53,8 +57,10 @@ class NativeBridgeHandler(
         when (call.method) {
             METHOD_DEVICE_INFO -> {
                 val appInfo = applicationContext.applicationInfo
+                val externalFilesDir = applicationContext.getExternalFilesDir(null)
+                val storageRoot = (externalFilesDir ?: applicationContext.filesDir).absolutePath
                 val freeStorageBytes = try {
-                    StatFs(applicationContext.filesDir.absolutePath).availableBytes
+                    StatFs(storageRoot).availableBytes
                 } catch (_: Throwable) {
                     0L
                 }
@@ -72,6 +78,7 @@ class NativeBridgeHandler(
                     "minSdk" to appInfo.minSdkVersion,
                     "targetSdk" to appInfo.targetSdkVersion,
                     "freeStorageBytes" to freeStorageBytes,
+                    "externalFilesDir" to (externalFilesDir?.absolutePath ?: ""),
                     "methodChannel" to METHOD_CHANNEL_NAME,
                     "eventChannel" to EVENT_CHANNEL_NAME,
                 )
@@ -324,6 +331,50 @@ class NativeBridgeHandler(
                 }.start()
             }
 
+            METHOD_START_MODEL_DOWNLOAD -> {
+                val url = call.argument<String>("url")
+                val destPath = call.argument<String>("destPath")
+                val expectedBytes = call.argument<Number>("expectedBytes")?.toLong() ?: 0L
+                val sha256 = call.argument<String>("sha256") ?: ""
+                val modelName = call.argument<String>("modelName") ?: "Gemma 4 E2B"
+                if (url.isNullOrBlank() || destPath.isNullOrBlank()) {
+                    result.error("invalid_args", "url and destPath are required", null)
+                    return
+                }
+                try {
+                    ModelDownloadService.startOrResume(
+                        context = applicationContext,
+                        url = url,
+                        destPath = destPath,
+                        expectedBytes = expectedBytes,
+                        sha256 = sha256,
+                        modelName = modelName,
+                    )
+                    result.success(null)
+                } catch (e: Throwable) {
+                    result.error(
+                        "model_download_start_failed",
+                        e.message ?: "Failed to start foreground model download",
+                        null,
+                    )
+                }
+            }
+
+            METHOD_PAUSE_MODEL_DOWNLOAD -> {
+                ModelDownloadService.pause(applicationContext)
+                result.success(null)
+            }
+
+            METHOD_CANCEL_MODEL_DOWNLOAD -> {
+                val destPath = call.argument<String>("destPath")
+                ModelDownloadService.cancel(applicationContext, destPath)
+                result.success(null)
+            }
+
+            METHOD_GET_MODEL_DOWNLOAD_STATUS -> {
+                result.success(ModelDownloadService.getStatusMap())
+            }
+
             else -> result.notImplemented()
         }
     }
@@ -333,15 +384,20 @@ class NativeBridgeHandler(
         TestPilotAccessibilityService.setEventListener { payload ->
             eventSink?.success(payload)
         }
+        ModelDownloadService.setEventListener { payload ->
+            eventSink?.success(payload)
+        }
     }
 
     override fun onCancel(arguments: Any?) {
         TestPilotAccessibilityService.setEventListener(null)
+        ModelDownloadService.setEventListener(null)
         eventSink = null
     }
 
     fun dispose() {
         TestPilotAccessibilityService.setEventListener(null)
+        ModelDownloadService.setEventListener(null)
         eventSink = null
     }
 }

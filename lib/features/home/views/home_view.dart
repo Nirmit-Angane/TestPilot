@@ -36,9 +36,12 @@ class HomeView extends StatelessWidget {
         ),
         title: 'TestPilot',
         actions: <Widget>[
-          TpStatusBadge(
-            label: aiReady ? 'AI ready' : 'Setup AI',
-            color: aiReady ? AppColors.success : AppColors.warning,
+          GestureDetector(
+            onTap: () => Get.toNamed<void>(AppRoutes.aiSetup),
+            child: TpStatusBadge(
+              label: aiReady ? 'AI ready' : 'Setup AI',
+              color: aiReady ? AppColors.success : AppColors.warning,
+            ),
           ),
         ],
         body: ListView(

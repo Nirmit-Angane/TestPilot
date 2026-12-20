@@ -171,8 +171,8 @@ class SettingsScreen extends StatelessWidget {
                   _SettingsTile(
                     label: 'On-device AI model',
                     trailingText: state.aiModelReady.value
-                        ? 'Ready — local model'
-                        : 'Not downloaded',
+                        ? 'Model ready'
+                        : 'Rules-only mode',
                     onTap: () => Get.toNamed<void>(AppRoutes.aiSetup),
                   ),
                   SwitchListTile(

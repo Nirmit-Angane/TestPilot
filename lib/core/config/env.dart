@@ -11,6 +11,12 @@ abstract final class Env {
     'GOOGLE_WEB_CLIENT_ID',
   );
 
+  static const String modelManifestUrl = String.fromEnvironment(
+    'MODEL_MANIFEST_URL',
+    defaultValue:
+        'https://pub-0e006ef62eec4536a8a0a27dce517ace.r2.dev/manifest.json',
+  );
+
   static const String appScheme = 'testpilot';
 
   static String get termsUrl => '$apiBase/legal/terms';

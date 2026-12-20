@@ -32,4 +32,8 @@ abstract final class ChannelConstants {
   static const String methodStartTestSession = 'startTestSession';
   static const String methodStopTestSession = 'stopTestSession';
   static const String methodTrimClip = 'trimClip';
+  static const String methodStartModelDownload = 'startModelDownload';
+  static const String methodPauseModelDownload = 'pauseModelDownload';
+  static const String methodCancelModelDownload = 'cancelModelDownload';
+  static const String methodGetModelDownloadStatus = 'getModelDownloadStatus';
 }

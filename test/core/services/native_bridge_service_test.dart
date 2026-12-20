@@ -164,5 +164,42 @@ void main() {
         endsWith('clip_1.mp4'),
       );
     });
+
+    test('model download native bridge methods pass expected args and decode status', () async {
+      final called = <String>[];
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        called.add(call.method);
+        switch (call.method) {
+          case ChannelConstants.methodGetModelDownloadStatus:
+            return <String, Object?>{
+              'state': 'downloading',
+              'downloadedBytes': 1024,
+              'totalBytes': 2481831936,
+            };
+          default:
+            return null;
+        }
+      });
+
+      await service.startModelDownload(
+        url: 'https://cdn.example.test/gemma-4-E2B-it.litertlm',
+        destPath: '/storage/emulated/0/Android/data/com.smoothoperator.testpilot/files/models/gemma-4-E2B-it.litertlm',
+        expectedBytes: 2481831936,
+        sha256: 'abc',
+        modelName: 'Gemma 4 E2B (LiteRT-LM)',
+      );
+      await service.pauseModelDownload();
+      await service.cancelModelDownload();
+      final status = await service.getModelDownloadStatus();
+
+      expect(called, equals(<String>[
+        ChannelConstants.methodStartModelDownload,
+        ChannelConstants.methodPauseModelDownload,
+        ChannelConstants.methodCancelModelDownload,
+        ChannelConstants.methodGetModelDownloadStatus,
+      ]));
+      expect(status['state'], equals('downloading'));
+      expect(status['downloadedBytes'], equals(1024));
+    });
   });
 }
