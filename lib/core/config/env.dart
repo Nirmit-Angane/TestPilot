@@ -9,6 +9,8 @@ abstract final class Env {
 
   static const String googleWebClientId = String.fromEnvironment(
     'GOOGLE_WEB_CLIENT_ID',
+    defaultValue:
+        '415386268391-66a0bsa65oeq8ju58effqhu5ot8ob26e.apps.googleusercontent.com',
   );
 
   static const String modelManifestUrl = String.fromEnvironment(

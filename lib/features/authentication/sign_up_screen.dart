@@ -27,8 +27,7 @@ class SignUpScreen extends StatefulWidget {
   State<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignUpScreenState extends State<SignUpScreen>
-    with WidgetsBindingObserver {
+class _SignUpScreenState extends State<SignUpScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
@@ -47,7 +46,6 @@ class _SignUpScreenState extends State<SignUpScreen>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _errorBanner = widget.initialError;
     _termsTap = TapGestureRecognizer()
       ..onTap = () => _openLegalUrl(Env.termsUrl);
@@ -56,24 +54,7 @@ class _SignUpScreenState extends State<SignUpScreen>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      final auth = Get.find<AuthService>();
-      if (auth.hasPendingGithubSignIn && _socialLoading) {
-        // If user returned from browser without triggering deep link, treat as cancelled (§9).
-        Future<void>.delayed(const Duration(milliseconds: 600), () {
-          if (mounted && _socialLoading && auth.hasPendingGithubSignIn) {
-            auth.clearPendingGithubSignIn();
-            setState(() => _socialLoading = false);
-          }
-        });
-      }
-    }
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _termsTap.dispose();
     _privacyTap.dispose();
     _nameCtrl.dispose();
@@ -170,6 +151,12 @@ class _SignUpScreenState extends State<SignUpScreen>
           _errorBanner = e.userFriendlyMessage();
         }
       });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorBanner = 'Sign up failed: $e';
+      });
     }
   }
 
@@ -187,27 +174,89 @@ class _SignUpScreenState extends State<SignUpScreen>
       }
     } on ApiError catch (e) {
       if (!mounted) return;
+      final msg = e.userFriendlyMessage();
       setState(() {
         _socialLoading = false;
-        _errorBanner = e.userFriendlyMessage();
+        _errorBanner = msg;
       });
+      Get.snackbar('Google sign-in error', msg, snackPosition: SnackPosition.BOTTOM);
+    } catch (e) {
+      if (!mounted) return;
+      final msg = 'Google sign-in failed: $e';
+      setState(() {
+        _socialLoading = false;
+        _errorBanner = msg;
+      });
+      Get.snackbar('Google sign-in error', msg, snackPosition: SnackPosition.BOTTOM);
     }
   }
 
-  Future<void> _signInGitHub() async {
-    setState(() {
-      _errorBanner = null;
-      _socialLoading = true;
-    });
-    try {
-      await Get.find<AuthService>().startGitHubSignIn();
-    } on ApiError catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _socialLoading = false;
-        _errorBanner = e.userFriendlyMessage();
-      });
-    }
+  Widget _buildErrorBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.sevCritical.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusInput),
+        border: Border.all(
+          color: AppColors.sevCritical.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.error_outline,
+                color: AppColors.sevCritical,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  _errorBanner!,
+                  style: AppTypography.bodyMd.copyWith(
+                    color: AppColors.sevCritical,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_emailTakenError || _smtpFailureError) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.sm,
+              children: <Widget>[
+                if (_smtpFailureError)
+                  TextButton(
+                    onPressed: () {
+                      final email = _emailCtrl.text.trim().toLowerCase();
+                      Get.toNamed<void>(
+                        AppRoutes.verifyEmail,
+                        arguments: <String, dynamic>{
+                          'email': email,
+                          'resendCooldown': 0,
+                        },
+                      );
+                    },
+                    child: const Text('Resend code'),
+                  ),
+                TextButton(
+                  onPressed: () => Get.offNamed<void>(
+                    AppRoutes.login,
+                    arguments: <String, dynamic>{
+                      'email': _emailCtrl.text.trim().toLowerCase(),
+                    },
+                  ),
+                  child: const Text('Log in instead'),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -227,98 +276,6 @@ class _SignUpScreenState extends State<SignUpScreen>
               style: AppTypography.bodyMd,
             ),
             const SizedBox(height: AppSpacing.lg),
-            TpSecondaryButton(
-              label: 'Continue with GitHub',
-              icon: Icons.code,
-              onPressed: busy ? null : _signInGitHub,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TpSecondaryButton(
-              label: 'Continue with Google',
-              icon: Icons.account_circle_outlined,
-              onPressed: busy ? null : _signInGoogle,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: <Widget>[
-                const Expanded(child: Divider()),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Text('or use email', style: AppTypography.caption),
-                ),
-                const Expanded(child: Divider()),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (_errorBanner != null) ...<Widget>[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.sevCritical.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusInput),
-                  border: Border.all(
-                    color: AppColors.sevCritical.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        const Icon(
-                          Icons.error_outline,
-                          color: AppColors.sevCritical,
-                          size: 20,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            _errorBanner!,
-                            style: AppTypography.bodyMd.copyWith(
-                              color: AppColors.sevCritical,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_emailTakenError || _smtpFailureError) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xs),
-                      Wrap(
-                        spacing: AppSpacing.sm,
-                        children: <Widget>[
-                          if (_smtpFailureError)
-                            TextButton(
-                              onPressed: () {
-                                final email =
-                                    _emailCtrl.text.trim().toLowerCase();
-                                Get.toNamed<void>(
-                                  AppRoutes.verifyEmail,
-                                  arguments: <String, dynamic>{
-                                    'email': email,
-                                    'resendCooldown': 0,
-                                  },
-                                );
-                              },
-                              child: const Text('Resend code'),
-                            ),
-                          TextButton(
-                            onPressed: () => Get.offNamed<void>(
-                              AppRoutes.login,
-                              arguments: <String, dynamic>{
-                                'email': _emailCtrl.text.trim().toLowerCase(),
-                              },
-                            ),
-                            child: const Text('Log in instead'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-            ],
             TpTextField(
               controller: _nameCtrl,
               label: 'Full name',
@@ -392,11 +349,32 @@ class _SignUpScreenState extends State<SignUpScreen>
               message:
                   'Your account stores only your name, email and settings. Tests stay on this phone.',
             ),
+            if (_errorBanner != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              _buildErrorBanner(),
+            ],
             const SizedBox(height: AppSpacing.lg),
             TpPrimaryButton(
               label: 'Create account',
               isLoading: _isLoading,
               onPressed: busy ? null : _submit,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: <Widget>[
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  child: Text('or', style: AppTypography.caption),
+                ),
+                const Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TpSecondaryButton(
+              label: 'Continue with Google',
+              icon: Icons.account_circle_outlined,
+              onPressed: busy ? null : _signInGoogle,
             ),
             const SizedBox(height: AppSpacing.md),
             Center(

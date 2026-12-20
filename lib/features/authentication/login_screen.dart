@@ -21,7 +21,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
+class _LoginScreenState extends State<LoginScreen> {
   late final TextEditingController _emailCtrl;
   final _passwordCtrl = TextEditingController();
   bool _isLoading = false;
@@ -34,37 +34,20 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     final args = Get.arguments as Map<String, dynamic>?;
     _emailCtrl = TextEditingController(
       text: (args?['email'] as String?) ?? '',
     );
     _returnToHome = (args?['returnToHome'] as bool?) ?? false;
     if (Get.isRegistered<AuthService>()) {
-      _infoBanner =
-          (args?['banner'] as String?) ??
-          Get.find<AuthService>().authBannerMessage.value;
-    }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
       final auth = Get.find<AuthService>();
-      if (auth.hasPendingGithubSignIn && _socialLoading) {
-        Future<void>.delayed(const Duration(milliseconds: 600), () {
-          if (mounted && _socialLoading && auth.hasPendingGithubSignIn) {
-            auth.clearPendingGithubSignIn();
-            setState(() => _socialLoading = false);
-          }
-        });
-      }
+      _infoBanner =
+          (args?['banner'] as String?) ?? auth.authBannerMessage.value;
     }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
@@ -133,12 +116,18 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
         _fieldErrors = e.fields;
         if (e.code == 'INVALID_CREDENTIALS') {
           _errorText =
-              'Email or password is wrong. Signed up with Google/GitHub? Use that button.';
+              'Email or password is wrong. Signed up with Google? Use that button below.';
         } else if (e.code == 'VALIDATION_ERROR') {
           _errorText = e.fields['_'];
         } else {
           _errorText = e.userFriendlyMessage();
         }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorText = 'Login failed: $e';
       });
     }
   }
@@ -158,27 +147,20 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
       }
     } on ApiError catch (e) {
       if (!mounted) return;
+      final msg = e.userFriendlyMessage();
       setState(() {
         _socialLoading = false;
-        _errorText = e.userFriendlyMessage();
+        _errorText = msg;
       });
-    }
-  }
-
-  Future<void> _signInGitHub() async {
-    setState(() {
-      _errorText = null;
-      _infoBanner = null;
-      _socialLoading = true;
-    });
-    try {
-      await Get.find<AuthService>().startGitHubSignIn();
-    } on ApiError catch (e) {
+      Get.snackbar('Google sign-in error', msg, snackPosition: SnackPosition.BOTTOM);
+    } catch (e) {
       if (!mounted) return;
+      final msg = 'Google sign-in failed: $e';
       setState(() {
         _socialLoading = false;
-        _errorText = e.userFriendlyMessage();
+        _errorText = msg;
       });
+      Get.snackbar('Google sign-in error', msg, snackPosition: SnackPosition.BOTTOM);
     }
   }
 
@@ -196,7 +178,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              'Log in to keep your settings and GitHub connection.',
+              'Log in to keep your settings across devices.',
               style: AppTypography.bodyMd,
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -216,61 +198,6 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                   style: AppTypography.bodyMd.copyWith(
                     color: AppColors.yellow500,
                   ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            TpSecondaryButton(
-              label: 'Continue with GitHub',
-              icon: Icons.code,
-              onPressed: busy ? null : _signInGitHub,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TpSecondaryButton(
-              label: 'Continue with Google',
-              icon: Icons.account_circle_outlined,
-              onPressed: busy ? null : _signInGoogle,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: <Widget>[
-                const Expanded(child: Divider()),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Text('or use email', style: AppTypography.caption),
-                ),
-                const Expanded(child: Divider()),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (_errorText != null) ...<Widget>[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.sevCritical.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusInput),
-                  border: Border.all(
-                    color: AppColors.sevCritical.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(
-                      Icons.error_outline,
-                      color: AppColors.sevCritical,
-                      size: 20,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        _errorText!,
-                        style: AppTypography.bodyMd.copyWith(
-                          color: AppColors.sevCritical,
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -321,10 +248,59 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
+            if (_errorText != null) ...<Widget>[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.sevCritical.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusInput),
+                  border: Border.all(
+                    color: AppColors.sevCritical.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.error_outline,
+                      color: AppColors.sevCritical,
+                      size: 20,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        _errorText!,
+                        style: AppTypography.bodyMd.copyWith(
+                          color: AppColors.sevCritical,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             TpPrimaryButton(
               label: 'Log in',
               isLoading: _isLoading,
               onPressed: busy ? null : _submit,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: <Widget>[
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  child: Text('or', style: AppTypography.caption),
+                ),
+                const Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TpSecondaryButton(
+              label: 'Continue with Google',
+              icon: Icons.account_circle_outlined,
+              onPressed: busy ? null : _signInGoogle,
             ),
             const SizedBox(height: AppSpacing.md),
             Center(

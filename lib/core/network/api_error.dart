@@ -90,6 +90,10 @@ class ApiError implements Exception {
       case 'NETWORK':
         return 'No connection. Check your internet and try again.';
       case 'RATE_LIMITED':
+        if (retryAfterSec != null && retryAfterSec! >= 60) {
+          final mins = (retryAfterSec! / 60).ceil();
+          return 'Too many tries. Wait about $mins min and try again.';
+        }
         return 'Too many tries. Wait a few minutes and try again.';
       case 'EMAIL_TAKEN':
         return 'This email already has an account.';
@@ -108,7 +112,12 @@ class ApiError implements Exception {
       case 'SESSION_REVOKED':
         return 'Your session expired. Log in again.';
       case 'SOCIAL_TOKEN_INVALID':
-        return 'Sign-in failed. Try again.';
+        if (status == null && message.isNotEmpty) {
+          return message;
+        }
+        return status != null && message.isNotEmpty
+            ? 'Sign-in failed (HTTP $status): $message'
+            : 'Sign-in failed. Try again.';
       case 'REAUTH_REQUIRED':
         return 'Please sign in again to delete your account.';
       case 'SETTINGS_CONFLICT':

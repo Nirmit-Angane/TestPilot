@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart' hide Response;
@@ -64,6 +65,7 @@ class AuthService extends GetxService implements TokenSessionDelegate {
   String? _accessToken;
   String? _sessionId;
   String? _pendingGithubState;
+  bool _isCompletingGithub = false;
   bool _googleInitialized = false;
 
   final Rxn<AppUser> user = Rxn<AppUser>();
@@ -84,6 +86,7 @@ class AuthService extends GetxService implements TokenSessionDelegate {
   String? get sessionId => _sessionId;
   bool get isLoggedIn => user.value != null;
   bool get hasPendingGithubSignIn => _pendingGithubState != null;
+  bool get isCompletingGithub => _isCompletingGithub;
 
   FlutterSecureStorage get _secure =>
       storageService?.secureStorage ?? const FlutterSecureStorage();
@@ -348,16 +351,29 @@ class AuthService extends GetxService implements TokenSessionDelegate {
   /// Google Sign-In flow (§8). Returns `null` if the user cancelled.
   Future<AppUser?> signInWithGoogle() async {
     try {
+      if (Env.googleWebClientId.trim().isEmpty) {
+        throw ApiError(
+          null,
+          'SOCIAL_TOKEN_INVALID',
+          'Google sign-in is not configured in this build (missing GOOGLE_WEB_CLIENT_ID).',
+        );
+      }
       if (!_googleInitialized) {
+        debugPrint(
+          '[AuthService] Initializing GoogleSignIn with serverClientId=${Env.googleWebClientId.trim()}',
+        );
         await GoogleSignIn.instance.initialize(
-          serverClientId:
-              Env.googleWebClientId.isEmpty ? null : Env.googleWebClientId,
+          serverClientId: Env.googleWebClientId.trim(),
         );
         _googleInitialized = true;
       }
 
+      debugPrint('[AuthService] Calling GoogleSignIn.instance.authenticate()');
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
+      debugPrint(
+        '[AuthService] authenticate() returned email=${account.email}, idTokenLen=${idToken?.length ?? 0}',
+      );
       if (idToken == null || idToken.isEmpty) {
         throw ApiError(
           null,
@@ -367,6 +383,7 @@ class AuthService extends GetxService implements TokenSessionDelegate {
       }
 
       final device = await _deviceNameResolver();
+      debugPrint('[AuthService] Posting idToken to ${Env.apiBase}/auth/google');
       final res = await apiClient.dio.post<Map<String, dynamic>>(
         '/auth/google',
         data: <String, dynamic>{
@@ -374,19 +391,33 @@ class AuthService extends GetxService implements TokenSessionDelegate {
           'deviceName': device,
         },
       );
+      debugPrint('[AuthService] /auth/google succeeded');
       return await saveSession(res.data!);
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled ||
-          e.code == GoogleSignInExceptionCode.interrupted) {
+      debugPrint(
+        '[AuthService] GoogleSignInException code=${e.code.name} description=${e.description}',
+      );
+      if (e.code == GoogleSignInExceptionCode.canceled &&
+          (e.description == null || e.description!.trim().isEmpty)) {
         return null;
       }
       throw ApiError(
         null,
         'SOCIAL_TOKEN_INVALID',
-        e.description ?? 'Google sign-in failed. Try again.',
+        '${e.description ?? 'Google sign-in did not complete.'} (${e.code.name})',
       );
     } on DioException catch (e) {
+      debugPrint('[AuthService] DioException during Google sign-in: ${e.message}');
       throw ApiError.fromDio(e);
+    } on ApiError {
+      rethrow;
+    } catch (e) {
+      debugPrint('[AuthService] Unexpected error during Google sign-in: $e');
+      throw ApiError(
+        null,
+        'SOCIAL_TOKEN_INVALID',
+        'Google sign-in failed: $e',
+      );
     }
   }
 
@@ -398,13 +429,24 @@ class AuthService extends GetxService implements TokenSessionDelegate {
       '${Env.apiBase}/auth/github/start',
     ).replace(queryParameters: <String, String>{'state': state});
 
-    final launched = await _urlLauncher(url);
-    if (!launched) {
+    try {
+      final launched = await _urlLauncher(url);
+      if (!launched) {
+        _pendingGithubState = null;
+        throw ApiError(
+          null,
+          'UNKNOWN',
+          'Could not open browser for GitHub sign-in.',
+        );
+      }
+    } on ApiError {
+      rethrow;
+    } catch (e) {
       _pendingGithubState = null;
       throw ApiError(
         null,
         'UNKNOWN',
-        'Could not open browser for GitHub sign-in.',
+        'Could not open browser for GitHub sign-in: $e',
       );
     }
   }
@@ -414,6 +456,7 @@ class AuthService extends GetxService implements TokenSessionDelegate {
     final state = _pendingGithubState;
     if (state == null || state.isEmpty) return null;
     _pendingGithubState = null;
+    _isCompletingGithub = true;
 
     try {
       final device = await _deviceNameResolver();
@@ -432,6 +475,8 @@ class AuthService extends GetxService implements TokenSessionDelegate {
       final err = ApiError.fromDio(e);
       onGithubAuthError?.call(err);
       throw err;
+    } finally {
+      _isCompletingGithub = false;
     }
   }
 

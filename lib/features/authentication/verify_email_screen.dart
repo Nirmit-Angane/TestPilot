@@ -104,6 +104,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           _errorMessage = e.userFriendlyMessage();
         }
       });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Verification failed: $e';
+      });
     }
   }
 
@@ -126,6 +132,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       setState(() {
         _isResending = false;
         _errorMessage = e.userFriendlyMessage();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isResending = false;
+        _errorMessage = 'Resend failed: $e';
       });
     }
   }

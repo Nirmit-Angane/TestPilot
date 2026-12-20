@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../config/env.dart';
 import 'api_error.dart';
@@ -81,6 +82,10 @@ class ApiClient {
         onError: (DioException error, ErrorInterceptorHandler handler) async {
           final parsed = ApiError.fromDio(error);
           final req = error.requestOptions;
+          debugPrint(
+            '[ApiClient] ${req.method} ${req.path} -> '
+            'status=${parsed.status} code=${parsed.code} reqId=${parsed.requestId}',
+          );
           final canRefresh = _requiresBearer(req.path) &&
               parsed.code == 'TOKEN_EXPIRED' &&
               req.extra['retried'] != true;

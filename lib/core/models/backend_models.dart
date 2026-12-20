@@ -26,15 +26,16 @@ class AppUser {
   }
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        email: j['email'] as String,
+        id: (j['id'] ?? '').toString(),
+        name: (j['name'] ?? '').toString(),
+        email: (j['email'] ?? '').toString(),
         emailVerified: (j['emailVerified'] as bool?) ?? false,
         plan: (j['plan'] as String?) ?? 'free',
         identities: List<String>.from(
           (j['identities'] as List<dynamic>?) ?? const <String>[],
         ),
-        createdAt: DateTime.parse(j['createdAt'] as String),
+        createdAt: DateTime.tryParse((j['createdAt'] ?? '').toString()) ??
+            DateTime.now().toUtc(),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
