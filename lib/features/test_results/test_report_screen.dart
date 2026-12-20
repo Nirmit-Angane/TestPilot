@@ -198,8 +198,8 @@ class TestReportScreen extends StatelessWidget {
                 unselectedLabelColor: AppColors.textSecondary,
                 tabs: <Widget>[
                   Tab(text: 'Bugs (${run.bugs.length})'),
+                  Tab(text: 'Steps (${run.steps.length})'),
                   Tab(text: 'Possible (${run.possibleBugs.length})'),
-                  const Tab(text: 'Expectations'),
                   const Tab(text: 'Screens'),
                   const Tab(text: 'Performance'),
                 ],
@@ -208,10 +208,10 @@ class TestReportScreen extends StatelessWidget {
                 child: TabBarView(
                   children: <Widget>[
                     _BugsTab(run: run, state: state),
+                    _StepsTab(run: run),
                     _PossibleTab(run: run),
-                    _ExpectationsTab(state: state),
-                    _ScreensTab(run: run),
-                    _PerformanceTab(),
+                    _ScreensTab(run: run, state: state),
+                    _PerformanceTab(run: run),
                   ],
                 ),
               ),
@@ -321,33 +321,58 @@ class _PossibleTab extends StatelessWidget {
   }
 }
 
-class _ExpectationsTab extends StatelessWidget {
-  const _ExpectationsTab({required this.state});
+class _StepsTab extends StatelessWidget {
+  const _StepsTab({required this.run});
 
-  final TestPilotStateService state;
+  final TestRunRecord run;
 
   @override
   Widget build(BuildContext context) {
+    if (run.steps.isEmpty) {
+      return Center(
+        child: Text(
+          run.blockedMessage ?? 'No steps recorded in this run.',
+          style: AppTypography.bodyMd,
+        ),
+      );
+    }
     return ListView.separated(
       padding: const EdgeInsets.all(AppSpacing.margin),
-      itemCount: state.expectations.length,
+      itemCount: run.steps.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (BuildContext context, int index) {
-        final rule = state.expectations[index];
-        final passed = rule.resultLabel == 'Passed';
+        final step = run.steps[index];
+        final isCrash = step.status == StepStatus.crash;
+        final isWarning = step.status == StepStatus.warning;
         return TpCard(
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                passed ? Icons.check_circle : Icons.error_outline,
-                color: passed ? AppColors.success : AppColors.sevCritical,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text(
+                    'Step ${step.stepNumber} • ${step.screenName}',
+                    style: AppTypography.labelMd,
+                  ),
+                  Text(
+                    step.timestamp,
+                    style: AppTypography.monoSm.copyWith(
+                      color: isCrash
+                          ? AppColors.sevCritical
+                          : (isWarning
+                              ? AppColors.warning
+                              : AppColors.textSecondary),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(child: Text(rule.text, style: AppTypography.bodyMd)),
-              TpStatusBadge(
-                label: rule.resultLabel,
-                color: passed ? AppColors.success : AppColors.sevCritical,
-              ),
+              const SizedBox(height: 4),
+              Text(step.actionLabel, style: AppTypography.bodyMd),
+              if (step.detail.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(step.detail, style: AppTypography.caption),
+              ],
             ],
           ),
         );
@@ -357,7 +382,53 @@ class _ExpectationsTab extends StatelessWidget {
 }
 
 class _ScreensTab extends StatelessWidget {
-  const _ScreensTab({required this.run});
+  const _ScreensTab({required this.run, required this.state});
+
+  final TestRunRecord run;
+  final TestPilotStateService state;
+
+  @override
+  Widget build(BuildContext context) {
+    final fullSession = state.sessionForRun(run.id);
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.margin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          TpCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '${run.screensFound} distinct screens visited',
+                  style: AppTypography.titleSm,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Goal: ${run.goal}',
+                  style: AppTypography.bodyMd,
+                ),
+                if (fullSession != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  TpPrimaryButton(
+                    label: 'Open full Markdown / PDF report',
+                    onPressed: () => Get.toNamed<void>(
+                      AppRoutes.reportPreview,
+                      arguments: fullSession,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PerformanceTab extends StatelessWidget {
+  const _PerformanceTab({required this.run});
 
   final TestRunRecord run;
 
@@ -373,53 +444,13 @@ class _ScreensTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${run.screensFound} Screens • 31 Paths • 2 Not reached',
-                  style: AppTypography.titleSm,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'View the interactive navigation graph discovered during this test.',
-                  style: AppTypography.bodyMd,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TpPrimaryButton(
-                  label: 'Open Screen map',
-                  onPressed: () => Get.toNamed<void>(AppRoutes.screenMap),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PerformanceTab extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.margin),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          TpCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Average time per step: 2.8 s',
+                  'Status: ${run.statusLabel}',
                   style: AppTypography.titleSm,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'NPU 18 tokens/s • GPU 9 screens • Battery used 3%',
+                  '${run.stepsCompleted} steps in ${run.durationLabel} • ${run.screensFound} screens',
                   style: AppTypography.monoSm,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TpPrimaryButton(
-                  label: 'Open Performance details',
-                  onPressed: () => Get.toNamed<void>(AppRoutes.performance),
                 ),
               ],
             ),

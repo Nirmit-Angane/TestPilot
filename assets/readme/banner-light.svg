@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="896" height="256" viewBox="0 0 896 256" fill="none">
+  <defs>
+    <linearGradient id="bg-light" x1="0" y1="0" x2="896" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <radialGradient id="glow-light" cx="122" cy="128" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5C400" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#F5C400" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots-light" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#CBD5E1" opacity="0.55"/>
+    </pattern>
+    <pattern id="hazard-light" width="16" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="8" height="8" fill="#F5C400"/>
+      <rect x="8" width="8" height="8" fill="#1E293B"/>
+    </pattern>
+    <clipPath id="frame-light">
+      <rect x="1" y="1" width="894" height="254" rx="16"/>
+    </clipPath>
+    <style>
+      .fade-1 { opacity: 0; animation: fadeOnly 0.55s ease-out 0.1s forwards; }
+      .fade-2 { opacity: 0; animation: fadeOnly 0.55s ease-out 0.25s forwards; }
+      .fade-3 { opacity: 0; animation: fadeOnly 0.55s ease-out 0.4s forwards; }
+      .ping { animation: pingPulse 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+      @keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes pingPulse { 0% { r: 4; opacity: 0.85; } 75%, 100% { r: 10; opacity: 0; } }
+    </style>
+  </defs>
+
+  <g clip-path="url(#frame-light)">
+    <rect x="0" y="0" width="896" height="256" fill="url(#bg-light)"/>
+    <rect x="0" y="0" width="896" height="256" fill="url(#dots-light)"/>
+    <circle cx="122" cy="128" r="150" fill="url(#glow-light)"/>
+
+    <!-- Top hazard accent bar -->
+    <rect x="0" y="0" width="896" height="5" fill="url(#hazard-light)"/>
+
+    <!-- Calibration ruler ticks on right -->
+    <g opacity="0.45" stroke="#CBD5E1" stroke-width="1.5">
+      <line x1="864" y1="36" x2="876" y2="36"/>
+      <line x1="868" y1="52" x2="876" y2="52"/>
+      <line x1="868" y1="68" x2="876" y2="68"/>
+      <line x1="864" y1="84" x2="876" y2="84"/>
+      <line x1="868" y1="100" x2="876" y2="100"/>
+      <line x1="868" y1="116" x2="876" y2="116"/>
+      <line x1="864" y1="132" x2="876" y2="132"/>
+    </g>
+
+    <!-- Crash-test target emblem (centered at 122, 128) -->
+    <g stroke="#CBD5E1" stroke-width="2" stroke-linecap="round">
+      <line x1="122" y1="56" x2="122" y2="66"/>
+      <line x1="122" y1="190" x2="122" y2="200"/>
+      <line x1="50" y1="128" x2="60" y2="128"/>
+      <line x1="184" y1="128" x2="194" y2="128"/>
+    </g>
+    <circle cx="122" cy="128" r="54" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <circle cx="122" cy="128" r="44" fill="none" stroke="#F5C400" stroke-width="7"/>
+    <path d="M122 84 A44 44 0 0 1 166 128 L122 128 Z" fill="#F5C400"/>
+    <path d="M122 172 A44 44 0 0 1 78 128 L122 128 Z" fill="#F5C400"/>
+    <line x1="122" y1="78" x2="122" y2="178" stroke="#F8FAFC" stroke-width="2.5"/>
+    <line x1="72" y1="128" x2="172" y2="128" stroke="#F8FAFC" stroke-width="2.5"/>
+
+    <!-- Status pill (explicit x=226, y=40) -->
+    <g class="fade-1">
+      <rect x="226" y="40" width="276" height="28" rx="14" fill="#ECFDF5" stroke="#059669" stroke-opacity="0.45" stroke-width="1"/>
+      <circle class="ping" cx="243" cy="54" r="4" fill="#059669"/>
+      <circle cx="243" cy="54" r="4" fill="#059669"/>
+      <text x="256" y="58" fill="#059669" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11" font-weight="700" letter-spacing="0.8">AUTONOMOUS ANDROID QA AGENT</text>
+    </g>
+
+    <!-- Top-right telemetry tag -->
+    <text x="848" y="58" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11" letter-spacing="0.6">v1.0.0 &#183; ANDROID 11+ (API 30+)</text>
+
+    <!-- Main Title -->
+    <g class="fade-1">
+      <text x="226" y="128" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="900" letter-spacing="-1.2">TestPilot</text>
+    </g>
+
+    <!-- Tagline -->
+    <g class="fade-2">
+      <text x="228" y="162" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="500">Install your app. The phone tests it by itself.</text>
+    </g>
+
+    <!-- Feature Pills Row (explicit y=186, x=226..848) -->
+    <g class="fade-3">
+      <rect x="226" y="186" width="178" height="30" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1"/>
+      <text x="240" y="205" fill="#9A6B00" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11.5" font-weight="700">Gemma 4 E2B &#183; LiteRT-LM</text>
+
+      <rect x="416" y="186" width="136" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="430" y="205" fill="#0F172A" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11.5" font-weight="600">Flutter + Kotlin</text>
+
+      <rect x="564" y="186" width="176" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="578" y="205" fill="#0F172A" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11.5" font-weight="600">Offline Rules Fallback</text>
+
+      <rect x="752" y="186" width="96" height="30" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="766" y="205" fill="#475569" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11.5" font-weight="600">Apache 2.0</text>
+    </g>
+  </g>
+
+  <!-- Outer border -->
+  <rect x="1" y="1" width="894" height="254" rx="16" stroke="#CBD5E1" stroke-width="1.5"/>
+</svg>

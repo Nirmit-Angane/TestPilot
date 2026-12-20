@@ -1,6 +1,5 @@
-﻿# Local-only folders (not pushed to GitHub)
+# Local-only folders (not pushed to GitHub)
 stitch_testpilot_ui_ux_design_system/
-docs/
 
 # Miscellaneous
 *.class

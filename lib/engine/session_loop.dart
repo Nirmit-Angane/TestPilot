@@ -35,12 +35,13 @@ class SessionLoopCallbacks {
 class SessionLoop {
   SessionLoop({
     required this.nativeBridge,
-    this.safetyGuard = const SafetyGuard(),
+    SafetyGuard? safetyGuard,
     RuleBasedExplorer? explorer,
     OracleRunner? oracleRunner,
     ActionRunner? actionRunner,
     this.stepDelay = const Duration(milliseconds: 250),
-  }) : explorer = explorer ?? const RuleBasedExplorer(),
+  }) : safetyGuard = safetyGuard ?? SafetyGuard(),
+       explorer = explorer ?? const RuleBasedExplorer(),
        oracleRunner = oracleRunner ?? OracleRunner(),
        actionRunner = actionRunner ?? ActionRunner(nativeBridge);
 
@@ -113,12 +114,63 @@ class SessionLoop {
       final screen = PerceptionEngine.fromRawSnapshot(rawScreen);
       callbacks.onScreenChanged?.call(screen.title);
 
-      // If we left the target app (e.g., landed on Launcher or external OAuth sheet)
-      // and it's not a system permission/crash dialog, return to targetPackage cleanly.
+      // If we left the target app (e.g., crash dropped to Launcher or opened another app)
+      // and it's not a system permission/crash dialog, report before relaunching.
       if (targetPackage.isNotEmpty &&
           screen.packageName.isNotEmpty &&
           screen.packageName != targetPackage &&
           !screen.traits.hasDialog) {
+        final weCausedIt =
+            previousAction?.actionType == ExplorerActionType.global;
+        final wasInTarget = previousScreen?.packageName == targetPackage;
+        final launcherLike = RegExp(
+          r'launcher|home|systemui',
+          caseSensitive: false,
+        ).hasMatch(screen.packageName);
+
+        if (wasInTarget && !weCausedIt) {
+          if (previousAction?.element != null) {
+            graph.markTried(
+              screenSignature: previousScreen!.signature,
+              elementKey: previousAction!.element!.key,
+              outcome: 'left_app:${screen.packageName}',
+              leavesApp: true,
+            );
+          }
+          final fp =
+              'exit:${previousScreen!.title}:${previousAction?.description ?? ''}';
+          if (_reportedFingerprints.add(fp)) {
+            final elapsedSec = ((DateTime.now().millisecondsSinceEpoch -
+                        sessionStartMs) /
+                    1000.0)
+                .clamp(0.0, 86400.0);
+            final shot = await _tryCaptureScreenshot();
+            callbacks.onBug?.call(
+              BugReport(
+                id: 'bug_${DateTime.now().millisecondsSinceEpoch}_exit',
+                title: launcherLike
+                    ? 'App closed unexpectedly on ${previousScreen.title}'
+                    : 'App left unexpectedly to ${screen.packageName}',
+                description: masker.mask(
+                  'After "${previousAction?.description ?? 'an action'}" the target app was no longer in the foreground (now ${screen.packageName}).',
+                ),
+                severity: launcherLike ? 'Critical' : 'Medium',
+                screenName: previousScreen.title,
+                reproductionSteps: masker.maskAll(recentStepDescriptions),
+                expectedResult: 'App stays open and completes the action.',
+                actualResult:
+                    'Foreground app changed to ${screen.packageName}.',
+                screenshotPath: shot,
+                videoTimestamp: elapsedSec,
+                confidence: launcherLike ? 0.9 : 0.6,
+                verificationStatus: (launcherLike
+                        ? VerificationStatus.confirmedFailure
+                        : VerificationStatus.suspectedIssue)
+                    .label,
+              ),
+            );
+          }
+        }
         await nativeBridge.launchApp(targetPackage);
         await Future<void>.delayed(const Duration(milliseconds: 900));
         backInRow = 0;
@@ -254,8 +306,14 @@ class SessionLoop {
         continue;
       }
 
-      // 5. SafetyGuard check (cannot be bypassed)
-      final safety = safetyGuard.evaluateAction(proposed.description);
+      // 5. SafetyGuard check (cannot be bypassed; checks label, description, and resId)
+      final safetyText = <String>[
+        proposed.description,
+        if (proposed.element?.contentDesc != null)
+          proposed.element!.contentDesc!,
+        if (proposed.element?.resId != null) proposed.element!.resId!,
+      ].join(' ');
+      final safety = safetyGuard.evaluateAction(safetyText);
       if (!safety.allowed) {
         if (proposed.element != null) {
           graph.markTried(

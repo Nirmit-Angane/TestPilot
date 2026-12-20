@@ -240,6 +240,7 @@ class TestRunRecord {
     required this.possibleBugs,
     required this.steps,
     this.blockedMessage,
+    this.statusLabel = 'Completed',
   });
 
   final String id;
@@ -256,6 +257,7 @@ class TestRunRecord {
   final List<PossibleBugFinding> possibleBugs;
   final List<TestStepRecord> steps;
   final String? blockedMessage;
+  final String statusLabel;
 
   int get bugCount => bugs.length;
   bool get hasCritical =>

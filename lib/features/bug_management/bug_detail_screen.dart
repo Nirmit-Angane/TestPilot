@@ -59,8 +59,8 @@ class BugDetailScreen extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: TpSecondaryButton(
-                  label: bug.isReproduced ? 'Replay again' : 'Replay steps',
-                  icon: Icons.replay,
+                  label: 'Repro steps',
+                  icon: Icons.checklist_rtl,
                   onPressed: () => Get.toNamed<void>(AppRoutes.replay),
                 ),
               ),
@@ -281,10 +281,15 @@ class BugDetailScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text('Crash log', style: AppTypography.titleSm),
+                      Text('Crash log (optional)', style: AppTypography.titleSm),
                       IconButton(
                         onPressed: () {
-                          Clipboard.setData(ClipboardData(text: bug.crashLog));
+                          final logText = bug.crashLog.trim().isNotEmpty
+                              ? bug.crashLog
+                              : 'Stack trace: available when READ_LOGS is granted via adb';
+                          Clipboard.setData(
+                            ClipboardData(text: logText),
+                          );
                           Get.snackbar(
                             'Copied',
                             'Crash log copied.',
@@ -295,7 +300,12 @@ class BugDetailScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Text(bug.crashLog, style: AppTypography.monoSm),
+                  Text(
+                    bug.crashLog.trim().isNotEmpty
+                        ? bug.crashLog
+                        : 'Stack trace: available when READ_LOGS is granted (adb shell pm grant com.smoothoperator.testpilot android.permission.READ_LOGS)',
+                    style: AppTypography.monoSm,
+                  ),
                 ],
               ),
             ),

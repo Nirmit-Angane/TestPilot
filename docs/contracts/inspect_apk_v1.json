@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "filePath": "/storage/emulated/0/Download/buggyshop-debug.apk",
+  "fileSizeBytes": 18432000,
+  "appName": "BuggyShop",
+  "packageName": "com.smoothoperator.buggyshop",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minSdk": 24,
+  "targetSdk": 34,
+  "isInstalled": true
+}

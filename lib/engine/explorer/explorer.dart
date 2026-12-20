@@ -42,9 +42,9 @@ class ProposedAction {
                   (tapX != null && tapY != null
                       ? '(${tapX!.round()}, ${tapY!.round()})'
                       : 'input field'));
-        final isPassword = '${element?.label ?? ''} ${element?.hint ?? ''}'
+        final isPassword = '${element?.label ?? ''} ${element?.hint ?? ''} ${element?.resId ?? ''}'
             .toLowerCase()
-            .contains('password');
+            .contains('pass');
         final preview = isPassword ? '••••••' : (text ?? '');
         return 'Type "$preview" into "$label"';
       case ExplorerActionType.scroll:
@@ -247,9 +247,10 @@ class RuleBasedExplorer {
     List<String> keywords,
   ) {
     for (final keyword in keywords) {
+      final re = RegExp('(^|[^a-z])${RegExp.escape(keyword)}([^a-z]|\$)');
       for (final el in elements) {
-        if (!el.clickable && !el.enabled) continue;
-        if (el.label.toLowerCase().contains(keyword)) {
+        if (!el.clickable || !el.enabled) continue;
+        if (re.hasMatch(el.label.toLowerCase())) {
           return el;
         }
       }

@@ -7,7 +7,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_inputs.dart';
@@ -330,23 +329,6 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                     subtitle: Text(
                       'Empty fields, very long text, emoji, wrong formats.',
                       style: AppTypography.caption,
-                    ),
-                  ),
-                  const Divider(),
-                  SwitchListTile(
-                    value: state.rotationTest.value,
-                    onChanged: (bool v) => state.rotationTest.value = v,
-                    contentPadding: EdgeInsets.zero,
-                    title: Row(
-                      children: <Widget>[
-                        Text('Rotation test', style: AppTypography.labelLg),
-                        const SizedBox(width: AppSpacing.sm),
-                        const TpStatusBadge(
-                          label: 'Needs permission',
-                          color: AppColors.warning,
-                          showDot: false,
-                        ),
-                      ],
                     ),
                   ),
                 ],

@@ -154,11 +154,6 @@ class SettingsScreen extends StatelessWidget {
                         : 'None',
                     onTap: () => Get.toNamed<void>(AppRoutes.testAccount),
                   ),
-                  _SettingsTile(
-                    label: 'Rotation test',
-                    trailingText: state.rotationTest.value ? 'On' : 'Off',
-                    onTap: () => state.rotationTest.toggle(),
-                  ),
                 ],
               ),
             ),
@@ -174,6 +169,21 @@ class SettingsScreen extends StatelessWidget {
                         ? 'Model ready'
                         : 'Rules-only mode',
                     onTap: () => Get.toNamed<void>(AppRoutes.aiSetup),
+                  ),
+                  SwitchListTile(
+                    value: state.preferCloudAi.value,
+                    onChanged: (bool v) => state.setPreferCloudAi(v),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Use cloud-based AI',
+                      style: AppTypography.bodyLg,
+                    ),
+                    subtitle: Text(
+                      state.preferCloudAi.value
+                          ? 'Cloud-based AI (GPT / Groq) runs first — faster on older phones.'
+                          : 'On-device AI runs first, with cloud backup if slow or unavailable.',
+                      style: AppTypography.caption,
+                    ),
                   ),
                   SwitchListTile(
                     value: state.visionChecksEnabled.value,
@@ -213,8 +223,8 @@ class SettingsScreen extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     state.testRuns.isEmpty
-                        ? 'Storage used 0 MB (0 tests)'
-                        : 'Storage used 1.2 GB (${state.testRuns.length} tests)',
+                        ? 'No saved tests yet'
+                        : 'Saved tests: ${state.testRuns.length}',
                     style: AppTypography.bodyMd,
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -257,7 +267,7 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => Get.toNamed<void>(AppRoutes.permissions),
                   ),
                   _SettingsTile(
-                    label: 'Developer AI key (Temp Groq)',
+                    label: 'Cloud AI backup key (GPT / Groq)',
                     onTap: () => _showGroqKeyDialog(context),
                   ),
                 ],
@@ -604,13 +614,13 @@ class SettingsScreen extends StatelessWidget {
       builder: (BuildContext ctx) {
         return AlertDialog(
           backgroundColor: AppColors.surface2,
-          title: const Text('Temporary Groq AI Key'),
+          title: const Text('Cloud AI Backup Key'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'Stored only in Android Keystore (flutter_secure_storage) for temporary cloud vision/planning tests.',
+                'Stored in Android Keystore (flutter_secure_storage). Used seamlessly when the on-device model is unavailable, loses communication, or runs too slow. Accepts Groq (gsk_...) or OpenAI GPT (sk-...) keys.',
                 style: AppTypography.caption,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -618,8 +628,8 @@ class SettingsScreen extends StatelessWidget {
                 controller: controller,
                 obscureText: true,
                 decoration: const InputDecoration(
-                  hintText: 'gsk_...',
-                  labelText: 'Groq API Key',
+                  hintText: 'gsk_... or sk-...',
+                  labelText: 'Cloud API Key',
                 ),
               ),
             ],

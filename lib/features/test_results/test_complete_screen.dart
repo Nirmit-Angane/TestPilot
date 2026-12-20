@@ -21,7 +21,7 @@ class TestCompleteScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = Get.find<TestPilotStateService>();
     final run = state.activeReportRun;
-    final bugCount = forceNoBugs == true ? 0 : (run?.bugCount ?? 5);
+    final bugCount = forceNoBugs == true ? 0 : (run?.bugCount ?? 0);
     final noBugs = bugCount == 0;
 
     return TpScaffold(
@@ -79,8 +79,8 @@ class TestCompleteScreen extends StatelessWidget {
           Center(
             child: Text(
               noBugs
-                  ? '${run?.app.name ?? 'BuggyShop'} ${run?.app.version ?? '1.0.3'} passed every check in this Quick test.'
-                  : '${run?.app.name ?? 'BuggyShop'} ${run?.app.version ?? '1.0.3'} • ${run?.modeLabel ?? 'Goal'}',
+                  ? '${run?.app.name ?? 'App'} ${run?.app.version ?? ''} passed every check.'
+                  : '${run?.app.name ?? 'App'} ${run?.app.version ?? ''} • ${run?.modeLabel ?? 'Test'}',
               textAlign: TextAlign.center,
               style: AppTypography.bodyMd,
             ),
@@ -90,21 +90,21 @@ class TestCompleteScreen extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: _MetricTile(
-                  value: '${run?.stepsCompleted ?? 50}',
+                  value: '${run?.stepsCompleted ?? 0}',
                   label: 'Steps',
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _MetricTile(
-                  value: run?.durationLabel ?? '4 min 12 s',
+                  value: run?.durationLabel ?? '0 s',
                   label: 'Duration',
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _MetricTile(
-                  value: '${run?.screensFound ?? 14}',
+                  value: '${run?.screensFound ?? 0}',
                   label: 'Screens',
                 ),
               ),

@@ -4,17 +4,26 @@ import '../explorer/explorer.dart';
 
 /// Automated bug detectors run after each step in [SessionLoop].
 class OracleRunner {
-  static const List<String> _errorKeywords = <String>[
-    'exception',
-    'crash',
-    'fatal',
-    'something went wrong',
-    'unexpected error',
-    'failed to',
-    'unable to',
-    '500',
-    '404',
-  ];
+  static final RegExp _errorWords = RegExp(
+    r'\b(null|undefined|exception|stack ?trace|fatal error)\b'
+    r'|something went wrong|unexpected error|internal server error'
+    r'|\b(error|http|status)[ :]*(404|500|502|503)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _nanWord = RegExp(r'\bNaN\b');
+
+  static final RegExp _mediumSeverityWords = RegExp(
+    r'\b(null|undefined)\b',
+    caseSensitive: false,
+  );
+
+  bool _looksLikeError(String label) =>
+      _errorWords.hasMatch(label) || _nanWord.hasMatch(label);
+
+  String _errorSeverity(String label) =>
+      (_mediumSeverityWords.hasMatch(label) || _nanWord.hasMatch(label))
+          ? 'Medium'
+          : 'High';
 
   List<BugReport> evaluate({
     required ScreenSnapshot? before,
@@ -111,30 +120,32 @@ class OracleRunner {
       }
     }
 
-    // 4. Visible error text oracle (exclude editable fields and user-typed inputs).
+    // 4. Visible error text oracle (exclude editable fields, user-typed inputs, and screen title).
+    final titleLower = after.title.trim().toLowerCase();
     for (final el in after.elements) {
       if (el.editable) continue;
-      final lower = el.label.toLowerCase();
-      if (lower.isEmpty) continue;
+      final label = el.label.trim();
+      if (label.isEmpty) continue;
+      final lower = label.toLowerCase();
+      if (lower == titleLower) continue;
       if (typedInputs.any((String typed) => typed.toLowerCase() == lower)) {
         continue;
       }
-      final matched = _errorKeywords.where(lower.contains).toList();
-      if (matched.isNotEmpty) {
-        final fingerprint = 'err:${after.signature}:${el.label}';
+      if (_looksLikeError(label)) {
+        final fingerprint = 'err:${after.signature}';
         if (reportedFingerprints.add(fingerprint)) {
           findings.add(
             BugReport(
               id: 'bug_${DateTime.now().millisecondsSinceEpoch}_${findings.length}',
               title: 'Unexpected error displayed on ${after.title}',
-              description: 'Detected error message "${el.label}" on ${after.title}.',
-              severity: 'High',
+              description: 'Detected error message "$label" on ${after.title}.',
+              severity: _errorSeverity(label),
               screenName: after.title,
               reproductionSteps: List<String>.from(recentSteps),
               expectedResult: 'Operation completes cleanly without unhandled error text.',
-              actualResult: 'UI displayed "${el.label}".',
+              actualResult: 'UI displayed "$label".',
               videoTimestamp: videoTimestampSeconds,
-              confidence: 0.78,
+              confidence: 0.80,
               verificationStatus: VerificationStatus.suspectedIssue.label,
             ),
           );

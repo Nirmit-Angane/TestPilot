@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:printing/printing.dart';
 
 import '../../../core/models/qa_models.dart';
+import '../../../core/services/testpilot_state_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/tp_buttons.dart';
@@ -19,7 +20,14 @@ class ReportPreviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final argSession = Get.arguments is TestSession ? Get.arguments as TestSession : null;
+    final stateSession = Get.isRegistered<TestPilotStateService>()
+        ? Get.find<TestPilotStateService>()
+            .sessionForRun(Get.find<TestPilotStateService>().selectedRunId.value)
+        : null;
     final session = sessionOverride ??
+        argSession ??
+        stateSession ??
         (Get.isRegistered<TestExecutionController>()
             ? Get.find<TestExecutionController>().activeSession
             : null);

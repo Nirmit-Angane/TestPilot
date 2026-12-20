@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/database/testpilot_database.dart';
+import '../../core/models/qa_models.dart';
+import '../../core/services/native_bridge_service.dart';
 import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/tp_buttons.dart';
+import '../test_execution/controllers/test_execution_controller.dart';
 
 /// 26._voice_goal_sheet — On-device voice goal capture modal sheet.
 Future<String?> showVoiceGoalSheet(BuildContext context) {
@@ -130,25 +136,27 @@ Future<void> showReadyToStartSheet(BuildContext context) {
                 style: AppTypography.titleMd,
               ),
               const SizedBox(height: AppSpacing.lg),
-              const _ReadyCheckItem(
-                icon: Icons.check_circle,
-                color: AppColors.success,
-                label: 'AI ready on this phone',
+              _ReadyCheckItem(
+                icon: state.aiModelReady.value
+                    ? Icons.check_circle
+                    : Icons.offline_bolt_outlined,
+                color: state.aiModelReady.value
+                    ? AppColors.success
+                    : AppColors.yellow500,
+                label: state.aiModelReady.value
+                    ? 'AI ready on this phone'
+                    : 'Rules-only mode ready',
               ),
-              const _ReadyCheckItem(
-                icon: Icons.check_circle,
-                color: AppColors.success,
-                label: 'Accessibility on',
-              ),
-              const _ReadyCheckItem(
-                icon: Icons.check_circle,
-                color: AppColors.success,
-                label: 'Test bubble allowed',
-              ),
-              const _ReadyCheckItem(
-                icon: Icons.battery_5_bar,
-                color: AppColors.textSecondary,
-                label: 'Battery 64%',
+              _ReadyCheckItem(
+                icon: state.accessibilityEnabled.value
+                    ? Icons.check_circle
+                    : Icons.info_outline,
+                color: state.accessibilityEnabled.value
+                    ? AppColors.success
+                    : AppColors.warning,
+                label: state.accessibilityEnabled.value
+                    ? 'Accessibility on'
+                    : 'Accessibility checked on launch',
               ),
               const SizedBox(height: AppSpacing.md),
               Container(
@@ -182,8 +190,40 @@ Future<void> showReadyToStartSheet(BuildContext context) {
                 label: 'Start test',
                 onPressed: () {
                   Navigator.of(ctx).pop();
-                  state.startLiveTest();
-                  Get.toNamed<void>(AppRoutes.liveTest);
+                  final target = state.selectedApp.value;
+                  final exec = Get.isRegistered<TestExecutionController>()
+                      ? Get.find<TestExecutionController>()
+                      : Get.put<TestExecutionController>(
+                          TestExecutionController(
+                            nativeBridge: Get.find<NativeBridgeService>(),
+                            database: TestPilotDatabase(),
+                          ),
+                        );
+                  final depth = TestDepth.values.firstWhere(
+                    (TestDepth d) => d.maxSteps == state.stepBudget.value,
+                    orElse: () => TestDepth.quick,
+                  );
+                  final objective = state.followGoalMode.value &&
+                          state.goalText.value.trim().isNotEmpty
+                      ? state.goalText.value.trim()
+                      : 'Autonomous exploration';
+                  unawaited(
+                    exec.startTestSession(
+                      app: ApkMetadata(
+                        filePath: '',
+                        fileSizeBytes: 0,
+                        appName: target.name,
+                        packageName: target.packageName,
+                        versionName: target.version.isEmpty ? '1.0.0' : target.version,
+                        versionCode: 1,
+                        minSdk: 30,
+                        isInstalled: true,
+                      ),
+                      objective: objective,
+                      depth: depth,
+                    ),
+                  );
+                  Get.toNamed<void>(AppRoutes.liveMonitoring);
                 },
               ),
               const SizedBox(height: AppSpacing.sm),

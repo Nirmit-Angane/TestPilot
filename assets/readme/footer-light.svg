@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="896" height="168" viewBox="0 0 896 168" fill="none">
+  <defs>
+    <linearGradient id="foot-bg-light" x1="0" y1="0" x2="896" y2="168" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <pattern id="foot-dots-light" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#CBD5E1" opacity="0.5"/>
+    </pattern>
+    <pattern id="foot-hazard-light" width="16" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="8" height="8" fill="#F5C400"/>
+      <rect x="8" width="8" height="8" fill="#1E293B"/>
+    </pattern>
+    <clipPath id="foot-clip-light">
+      <rect x="1" y="1" width="894" height="166" rx="16"/>
+    </clipPath>
+    <style>
+      .fping { animation: fpingPulse 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+      @keyframes fpingPulse { 0% { r: 4; opacity: 0.85; } 75%, 100% { r: 10; opacity: 0; } }
+    </style>
+  </defs>
+
+  <g clip-path="url(#foot-clip-light)">
+    <rect x="0" y="0" width="896" height="168" fill="url(#foot-bg-light)"/>
+    <rect x="0" y="0" width="896" height="168" fill="url(#foot-dots-light)"/>
+    <rect x="0" y="163" width="896" height="5" fill="url(#foot-hazard-light)"/>
+
+    <!-- Subtle decorative target watermark on right (explicit coordinates centered at 800, 84) -->
+    <g opacity="0.16">
+      <circle cx="800" cy="84" r="52" stroke="#F5C400" stroke-width="8"/>
+      <path d="M800 32 A52 52 0 0 1 852 84 L800 84 Z" fill="#F5C400"/>
+      <path d="M800 136 A52 52 0 0 1 748 84 L800 84 Z" fill="#F5C400"/>
+    </g>
+
+    <circle class="fping" cx="44" cy="40" r="4" fill="#059669"/>
+    <circle cx="44" cy="40" r="4" fill="#059669"/>
+    <text x="58" y="44" fill="#059669" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11" font-weight="700" letter-spacing="0.8">ON-DEVICE FIRST &#183; NO CLOUD LOGIN REQUIRED</text>
+
+    <text x="36" y="84" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.5">Built for Autonomous Mobile QA</text>
+    <text x="36" y="116" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.5">Gemma 4 E2B inference &#183; Deterministic rule fallback &#183; MediaProjection bug clips &#183; Apache-2.0 License</text>
+
+    <rect x="656" y="62" width="196" height="44" rx="12" fill="#F5C400" stroke="#F59E0B" stroke-width="1"/>
+    <text x="754" y="89" text-anchor="middle" fill="#17181B" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="800">Star on GitHub &#8594;</text>
+  </g>
+
+  <rect x="1" y="1" width="894" height="166" rx="16" stroke="#CBD5E1" stroke-width="1.5"/>
+</svg>

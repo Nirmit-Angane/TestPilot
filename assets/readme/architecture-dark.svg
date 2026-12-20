@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="896" height="456" viewBox="0 0 896 456" fill="none">
+  <defs>
+    <linearGradient id="arch-bg-dark" x1="0" y1="0" x2="896" y2="456" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F1012"/>
+      <stop offset="100%" stop-color="#17181B"/>
+    </linearGradient>
+    <pattern id="arch-dots-dark" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#2A2D34" opacity="0.5"/>
+    </pattern>
+  </defs>
+
+  <rect x="1" y="1" width="894" height="454" rx="16" fill="url(#arch-bg-dark)" stroke="#3A3D44" stroke-width="1.5"/>
+  <rect x="1" y="1" width="894" height="454" rx="16" fill="url(#arch-dots-dark)"/>
+
+  <rect x="28" y="22" width="166" height="26" rx="13" fill="#2C250B" stroke="#7A6100" stroke-width="1"/>
+  <text x="42" y="39" fill="#F5C400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11" font-weight="700" letter-spacing="0.6">HYBRID ARCHITECTURE</text>
+  <text x="868" y="39" text-anchor="end" fill="#848890" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11">Flutter Engine &#8596; Platform Channels &#8596; Kotlin Native</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="11" font-weight="700" letter-spacing="1">
+    <rect x="28" y="64" width="246" height="26" rx="6" fill="#26282D" stroke="#2C2F35"/>
+    <text x="151" y="81" text-anchor="middle" fill="#F5C400">01 &#183; FLUTTER &amp; ENGINE CORE</text>
+
+    <rect x="325" y="64" width="246" height="26" rx="6" fill="#26282D" stroke="#2C2F35"/>
+    <text x="448" y="81" text-anchor="middle" fill="#6E95FF">02 &#183; BRIDGE &amp; ON-DEVICE AI</text>
+
+    <rect x="622" y="64" width="246" height="26" rx="6" fill="#26282D" stroke="#2C2F35"/>
+    <text x="745" y="81" text-anchor="middle" fill="#3DBE7A">03 &#183; ANDROID OS &amp; OUTPUTS</text>
+  </g>
+
+  <g>
+    <path d="M 274 138 C 299.5 138, 299.5 138, 325 138" stroke="#6E95FF" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="299.5" cy="138.0" r="3" fill="#6E95FF" opacity="0.85"/>
+    <path d="M 274 222 C 299.5 222, 299.5 138, 325 138" stroke="#6E95FF" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="299.5" cy="180.0" r="3" fill="#6E95FF" opacity="0.85"/>
+    <path d="M 274 222 C 299.5 222, 299.5 222, 325 222" stroke="#6E95FF" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="299.5" cy="222.0" r="3" fill="#6E95FF" opacity="0.85"/>
+    <path d="M 274 306 C 299.5 306, 299.5 306, 325 306" stroke="#3DBE7A" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="299.5" cy="306.0" r="3" fill="#3DBE7A" opacity="0.85"/>
+    <path d="M 274 306 C 299.5 306, 299.5 390, 325 390" stroke="#F5C400" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="299.5" cy="348.0" r="3" fill="#F5C400" opacity="0.85"/>
+    <path d="M 274 390 C 299.5 390, 299.5 138, 325 138" stroke="#FF8A3D" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="299.5" cy="264.0" r="3" fill="#FF8A3D" opacity="0.85"/>
+    <path d="M 571 138 C 596.5 138, 596.5 138, 622 138" stroke="#F5C400" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="596.5" cy="138.0" r="3" fill="#F5C400" opacity="0.85"/>
+    <path d="M 571 138 C 596.5 138, 596.5 222, 622 222" stroke="#FF5A4E" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="596.5" cy="180.0" r="3" fill="#FF5A4E" opacity="0.85"/>
+    <path d="M 571 222 C 596.5 222, 596.5 306, 622 306" stroke="#FF8A3D" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="596.5" cy="264.0" r="3" fill="#FF8A3D" opacity="0.85"/>
+    <path d="M 571 222 C 596.5 222, 596.5 390, 622 390" stroke="#3DBE7A" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="596.5" cy="306.0" r="3" fill="#3DBE7A" opacity="0.85"/>
+    <path d="M 571 306 C 596.5 306, 596.5 138, 622 138" stroke="#3DBE7A" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="596.5" cy="222.0" r="3" fill="#3DBE7A" opacity="0.85"/>
+    <path d="M 571 390 C 596.5 390, 596.5 390, 622 390" stroke="#F5C400" stroke-width="1.8" stroke-opacity="0.55" fill="none"/>
+    <circle cx="596.5" cy="390.0" r="3" fill="#F5C400" opacity="0.85"/>
+  </g>
+
+  <g>
+    <g>
+      <rect x="28" y="104" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="28" y="116" width="4" height="44" rx="2" fill="#F5C400"/>
+      <rect x="44" y="118" width="10" height="10" rx="3" fill="#F5C400"/>
+      <text x="62" y="127" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">GetX UI Features</text>
+      <rect x="44" y="138" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="52" y="153" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">Setup, Live Monitor, Reports</text>
+    </g>
+    <g>
+      <rect x="28" y="188" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="28" y="200" width="4" height="44" rx="2" fill="#6E95FF"/>
+      <rect x="44" y="202" width="10" height="10" rx="3" fill="#6E95FF"/>
+      <text x="62" y="211" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">SessionLoop &amp; Perception</text>
+      <rect x="44" y="222" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="52" y="237" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">ScreenSnapshot + State Graph</text>
+    </g>
+    <g>
+      <rect x="28" y="272" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="28" y="284" width="4" height="44" rx="2" fill="#3DBE7A"/>
+      <rect x="44" y="286" width="10" height="10" rx="3" fill="#3DBE7A"/>
+      <text x="62" y="295" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">AiPlanner &amp; ScenarioGen</text>
+      <rect x="44" y="306" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="52" y="321" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">OnDevice / Groq / RuleBased</text>
+    </g>
+    <g>
+      <rect x="28" y="356" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="28" y="368" width="4" height="44" rx="2" fill="#FF8A3D"/>
+      <rect x="44" y="370" width="10" height="10" rx="3" fill="#FF8A3D"/>
+      <text x="62" y="379" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">Oracles &amp; SafetyGuard</text>
+      <rect x="44" y="390" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="52" y="405" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">Crash, A11y, Stuck, Masker</text>
+    </g>
+    <g>
+      <rect x="325" y="104" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="325" y="116" width="4" height="44" rx="2" fill="#6E95FF"/>
+      <rect x="341" y="118" width="10" height="10" rx="3" fill="#6E95FF"/>
+      <text x="359" y="127" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">NativeBridgeHandler</text>
+      <rect x="341" y="138" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="349" y="153" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">MethodChannel testpilot/native</text>
+    </g>
+    <g>
+      <rect x="325" y="188" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="325" y="200" width="4" height="44" rx="2" fill="#6E95FF"/>
+      <rect x="341" y="202" width="10" height="10" rx="3" fill="#6E95FF"/>
+      <text x="359" y="211" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">EventChannel Stream</text>
+      <rect x="341" y="222" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="349" y="237" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">testpilot/events Live Telemetry</text>
+    </g>
+    <g>
+      <rect x="325" y="272" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="325" y="284" width="4" height="44" rx="2" fill="#3DBE7A"/>
+      <rect x="341" y="286" width="10" height="10" rx="3" fill="#3DBE7A"/>
+      <text x="359" y="295" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">LocalLlmManager</text>
+      <rect x="341" y="306" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="349" y="321" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">litertlm-android (GPU &#8594; CPU)</text>
+    </g>
+    <g>
+      <rect x="325" y="356" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="325" y="368" width="4" height="44" rx="2" fill="#F5C400"/>
+      <rect x="341" y="370" width="10" height="10" rx="3" fill="#F5C400"/>
+      <text x="359" y="379" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">ModelDownloadService</text>
+      <rect x="341" y="390" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="349" y="405" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">FGS + HTTP Range + SHA-256</text>
+    </g>
+    <g>
+      <rect x="622" y="104" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="622" y="116" width="4" height="44" rx="2" fill="#F5C400"/>
+      <rect x="638" y="118" width="10" height="10" rx="3" fill="#F5C400"/>
+      <text x="656" y="127" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">AccessibilityService</text>
+      <rect x="638" y="138" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="646" y="153" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">UI Tree + Tap / Type / Scroll</text>
+    </g>
+    <g>
+      <rect x="622" y="188" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="622" y="200" width="4" height="44" rx="2" fill="#FF5A4E"/>
+      <rect x="638" y="202" width="10" height="10" rx="3" fill="#FF5A4E"/>
+      <text x="656" y="211" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">Recorder &amp; ClipTrimmer</text>
+      <rect x="638" y="222" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="646" y="237" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">MediaProjection + MP4 Bug Clips</text>
+    </g>
+    <g>
+      <rect x="622" y="272" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="622" y="284" width="4" height="44" rx="2" fill="#FF8A3D"/>
+      <rect x="638" y="286" width="10" height="10" rx="3" fill="#FF8A3D"/>
+      <text x="656" y="295" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">Overlay &amp; LogcatReader</text>
+      <rect x="638" y="306" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="646" y="321" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">Floating Pill + Crash Stack</text>
+    </g>
+    <g>
+      <rect x="622" y="356" width="246" height="68" rx="12" fill="#1E2024" stroke="#3A3D44" stroke-width="1.2"/>
+      <rect x="622" y="368" width="4" height="44" rx="2" fill="#3DBE7A"/>
+      <rect x="638" y="370" width="10" height="10" rx="3" fill="#3DBE7A"/>
+      <text x="656" y="379" fill="#F2F2F3" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700">SQLite + Export + Sync</text>
+      <rect x="638" y="390" width="214" height="22" rx="6" fill="#26282D"/>
+      <text x="646" y="405" fill="#A7ABB3" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Fira Code', monospace" font-size="10.5">MD / PDF Reports &amp; GitHub</text>
+    </g>
+  </g>
+</svg>

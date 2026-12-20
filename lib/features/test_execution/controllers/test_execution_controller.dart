@@ -6,11 +6,17 @@ import '../../../core/database/testpilot_database.dart';
 import '../../../core/models/qa_models.dart';
 import '../../../core/services/native_bridge_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/testpilot_state_service.dart';
 import '../../../engine/ai/ai_service.dart';
+import '../../../engine/explorer/input_factory.dart';
+import '../../../engine/safety/credential_masker.dart';
 import '../../../engine/session_loop.dart';
+import '../../../shared/models/app_models.dart';
 import '../../ai_planner/services/groq_ai_provider.dart';
 import '../../ai_planner/services/on_device_ai_provider.dart';
+import '../../ai_planner/validators/safety_guard.dart';
 import '../../ai_setup/services/model_manager_service.dart';
+import '../../test_configuration/controllers/test_configuration_controller.dart';
 
 /// Coordinates real native test execution via `testpilot/native` &
 /// `testpilot/events` and persists session outcomes to SQLite.
@@ -132,6 +138,22 @@ class TestExecutionController extends GetxController {
       });
       isRunning.value = true;
       sessionStatus.value = 'Running';
+      if (Get.isRegistered<TestPilotStateService>()) {
+        final appState = Get.find<TestPilotStateService>();
+        appState.selectedApp.value = TargetApp(
+          id: resolvedApp.packageName,
+          name: resolvedApp.appName,
+          packageName: resolvedApp.packageName,
+          version: resolvedApp.versionName,
+          isDebug: true,
+        );
+        appState.goalText.value = objective;
+        appState.hasActiveTest.value = true;
+        appState.liveStep.value = 0;
+        appState.liveTotalSteps.value = depth.maxSteps;
+        appState.liveScreensFound.value = 0;
+        appState.liveElapsedSeconds.value = 0;
+      }
       _startClock();
       _appendTimelineStep(
         action: 'Test session started',
@@ -151,6 +173,7 @@ class TestExecutionController extends GetxController {
       isRunning.value = false;
       sessionStatus.value = 'Backend unavailable';
       errorMessage.value = e.message;
+      await _persistSessionSnapshot('failed');
     }
   }
 
@@ -160,7 +183,54 @@ class TestExecutionController extends GetxController {
     required String objective,
     required int maxSteps,
   }) async {
-    final loop = SessionLoop(nativeBridge: nativeBridge);
+    final appState = Get.isRegistered<TestPilotStateService>()
+        ? Get.find<TestPilotStateService>()
+        : null;
+    final cfg = Get.isRegistered<TestConfigurationController>()
+        ? Get.find<TestConfigurationController>()
+        : null;
+
+    final stateAcct = appState?.testAccount.value;
+    final cfgUser = cfg?.testUsername.value.trim() ?? '';
+    final cfgPass = cfg?.testPassword.value ?? '';
+    final resolvedUser = (stateAcct != null && stateAcct.isConfigured)
+        ? stateAcct.emailOrUsername.trim()
+        : cfgUser;
+    final resolvedPass = (stateAcct != null && stateAcct.password.isNotEmpty)
+        ? stateAcct.password
+        : cfgPass;
+    final resolvedPin = stateAcct?.phoneOrPin ?? '';
+    final tryWrongLogins = stateAcct?.tryWrongLogins ?? false;
+    final tryTrickyInputs = appState?.tryTrickyInputs.value ?? true;
+
+    final secrets = <String>[
+      if (resolvedPass.isNotEmpty) resolvedPass,
+      if (resolvedPin.isNotEmpty) resolvedPin,
+    ];
+    final masker = CredentialMasker(secrets: secrets);
+    final inputFactory = resolvedUser.isNotEmpty
+        ? InputFactory(
+            testEmail: resolvedUser,
+            testPassword: resolvedPass.isEmpty ? null : resolvedPass,
+            includeEdgeCases: tryTrickyInputs,
+            includeWrongLogin: tryWrongLogins,
+          )
+        : InputFactory(
+            includeEdgeCases: tryTrickyInputs,
+            includeWrongLogin: tryWrongLogins,
+          );
+
+    final neverTap = appState?.neverTapWords ?? const <String>[];
+    final guard = SafetyGuard(
+      blockedKeywords: <String>[
+        ...SafetyGuard.defaultBlockedKeywords,
+        ...neverTap
+            .map((String w) => w.trim().toLowerCase())
+            .where((String w) => w.isNotEmpty),
+      ],
+    );
+
+    final loop = SessionLoop(nativeBridge: nativeBridge, safetyGuard: guard);
     _sessionLoop = loop;
     final storage = Get.isRegistered<StorageService>()
         ? Get.find<StorageService>()
@@ -173,19 +243,20 @@ class TestExecutionController extends GetxController {
     }
     final localModelPath = modelManager?.stagedModelPath.value;
     final groqAdvisor = GroqAiProvider(storageService: storage);
-    final aiAdvisor = (localModelPath != null && localModelPath.isNotEmpty)
-        ? CompositeActionAdvisor(
-            primary: OnDeviceAiProvider(
-              modelManager: modelManager,
-              nativeBridge: nativeBridge,
-            ),
-            fallback: groqAdvisor,
-          )
-        : groqAdvisor;
+    final aiAdvisor = CompositeActionAdvisor(
+      primary: OnDeviceAiProvider(
+        modelManager: modelManager,
+        nativeBridge: nativeBridge,
+      ),
+      fallback: groqAdvisor,
+    );
+    final preferCloud = Get.isRegistered<TestPilotStateService>() &&
+        Get.find<TestPilotStateService>().preferCloudAi.value;
     final aiService = CompositeAiService(
       advisor: aiAdvisor,
       localModelPath: localModelPath,
       localBackendLabel: modelManager?.activeBackendLabel.value ?? 'LiteRT-LM',
+      preferCloudFirst: preferCloud,
     );
     await aiService.load();
     final health = await aiService.healthCheck();
@@ -211,9 +282,11 @@ class TestExecutionController extends GetxController {
       await loop.run(
         sessionId: sessionId,
         targetPackage: targetPackage,
-        objective: objective,
+        objective: masker.mask(objective),
         aiAdvisor: aiAdvisor,
         aiService: aiService,
+        inputFactory: inputFactory,
+        masker: masker,
         maxSteps: maxSteps,
         callbacks: SessionLoopCallbacks(
           onScreenChanged: (String screenTitle) {
@@ -602,6 +675,16 @@ class TestExecutionController extends GetxController {
         screenshotPath: screenshotPath,
       ),
     );
+    if (Get.isRegistered<TestPilotStateService>()) {
+      final appState = Get.find<TestPilotStateService>();
+      appState.liveStep.value = completedSteps.value;
+      appState.liveElapsedSeconds.value = elapsedSeconds.value;
+      appState.liveScreensFound.value = timelineSteps
+          .map((TestStep s) => s.screenName.trim())
+          .where((String s) => s.isNotEmpty && s != '—' && s != 'TestPilot')
+          .toSet()
+          .length;
+    }
   }
 
   Future<void> _persistSessionSnapshot(String finalStatus) async {
@@ -628,8 +711,18 @@ class TestExecutionController extends GetxController {
     );
     try {
       await database.saveSession(_activeSession!);
-    } on Exception {
+    } catch (_) {
       // Ignore DB persistence errors if running in unmocked unit tests.
+    }
+    if (Get.isRegistered<TestPilotStateService>()) {
+      final appState = Get.find<TestPilotStateService>();
+      if (finalStatus != 'running') {
+        appState.hasActiveTest.value = false;
+      }
+      appState.upsertRunFromSession(
+        _activeSession!,
+        blockedMessage: errorMessage.value,
+      );
     }
   }
 

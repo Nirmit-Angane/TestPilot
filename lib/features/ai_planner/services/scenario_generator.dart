@@ -30,8 +30,8 @@ class ScenarioGenerator {
     this.parser = const TestInstructionParser(),
     this.validator = const OutputValidator(),
     this.ruleBasedPlanner = const RuleBasedPlanner(),
-    this.safetyGuard = const SafetyGuard(),
-  });
+    SafetyGuard? safetyGuard,
+  }) : safetyGuard = safetyGuard ?? SafetyGuard();
 
   final AIProvider aiProvider;
   final TestInstructionParser parser;

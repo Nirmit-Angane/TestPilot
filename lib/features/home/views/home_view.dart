@@ -158,14 +158,20 @@ class _EmptyHomeHero extends StatelessWidget {
           Text('Test your first app', style: AppTypography.titleMd),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Pick an app installed on this phone and TestPilot will explore it like a careful new user.',
+            'Pick an installed app or import an APK and TestPilot will test it and save the real results here.',
             style: AppTypography.bodyMd,
           ),
           const SizedBox(height: AppSpacing.lg),
           TpPrimaryButton(
-            label: 'Start a new test',
+            label: 'New test',
             icon: Icons.play_arrow_rounded,
             onPressed: onStartNew,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TpSecondaryButton(
+            label: 'Import APK (QA workflow)',
+            icon: Icons.upload_file,
+            onPressed: () => Get.toNamed<void>(AppRoutes.apkImport),
           ),
         ],
       ),
@@ -328,6 +334,16 @@ class _LastTestSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isFailed = run.statusLabel == 'Failed';
+    final resultLabel = isFailed
+        ? 'Failed'
+        : (run.bugCount == 0
+            ? '${run.statusLabel} · 0 bugs'
+            : '${run.bugCount} ${run.bugCount == 1 ? 'bug' : 'bugs'}');
+    final resultColor = (isFailed || run.bugCount > 0)
+        ? AppColors.sevCritical
+        : AppColors.success;
+
     return TpCard(
       onTap: onTap,
       child: Column(
@@ -336,27 +352,29 @@ class _LastTestSummaryCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text('Last test', style: AppTypography.labelMd),
-              Text(run.dateLabel, style: AppTypography.caption),
+              Text('Last test · ${run.dateLabel}', style: AppTypography.labelMd),
+              TpStatusBadge(label: resultLabel, color: resultColor),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: <Widget>[
               const Icon(
-                Icons.shopping_bag_outlined,
+                Icons.android_outlined,
                 color: AppColors.yellow500,
                 size: 20,
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                '${run.app.name} ${run.app.version}',
-                style: AppTypography.titleSm,
+              Expanded(
+                child: Text(
+                  '${run.app.name} ${run.app.version}',
+                  style: AppTypography.titleSm,
+                ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text('Goal: ${run.goal}', style: AppTypography.bodyMd),
+          Text('Tested: ${run.goal}', style: AppTypography.bodyMd),
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.md,
@@ -389,6 +407,34 @@ class _LastTestSummaryCard extends StatelessWidget {
                       '${run.bugs.first.screenName} • ${run.bugs.first.errorBanner}',
                       style: AppTypography.caption.copyWith(
                         color: AppColors.sevCritical,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (run.blockedMessage != null &&
+              run.blockedMessage!.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm + 2),
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusChip),
+              ),
+              child: Row(
+                children: <Widget>[
+                  const Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: AppColors.warning,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      run.blockedMessage!,
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.warning,
                       ),
                     ),
                   ),
@@ -439,9 +485,13 @@ class _RecentRunTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bugText = run.bugCount == 0 ? 'No bugs' : '${run.bugCount} bugs';
-    final bugColor =
-        run.bugCount == 0 ? AppColors.success : AppColors.sevCritical;
+    final isFailed = run.statusLabel == 'Failed';
+    final bugText = isFailed
+        ? 'Failed'
+        : (run.bugCount == 0 ? 'Passed (0 bugs)' : '${run.bugCount} bugs');
+    final bugColor = (isFailed || run.bugCount > 0)
+        ? AppColors.sevCritical
+        : AppColors.success;
 
     return TpCard(
       onTap: onTap,
@@ -456,7 +506,7 @@ class _RecentRunTile extends StatelessWidget {
               'fitness' => Icons.monitor_heart_outlined,
               'notes' => Icons.edit_note,
               'wallet' => Icons.account_balance_wallet_outlined,
-              _ => Icons.shopping_bag_outlined,
+              _ => Icons.android_outlined,
             },
             color: AppColors.textSecondary,
           ),
@@ -469,10 +519,16 @@ class _RecentRunTile extends StatelessWidget {
                   '${run.app.name} ${run.app.version}',
                   style: AppTypography.labelLg,
                 ),
-                Text(run.dateLabel, style: AppTypography.caption),
+                Text(
+                  '${run.goal} • ${run.dateLabel}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.caption,
+                ),
               ],
             ),
           ),
+          const SizedBox(width: AppSpacing.sm),
           TpStatusBadge(label: bugText, color: bugColor),
         ],
       ),

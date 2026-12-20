@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "model": "Pixel 8",
+  "manufacturer": "Google",
+  "brand": "google",
+  "androidVersion": "14",
+  "sdkInt": 34,
+  "channel": "testpilot/native"
+}

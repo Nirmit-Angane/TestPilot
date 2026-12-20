@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/models/app_models.dart';
 import '../../shared/widgets/tp_badges.dart';
+import '../database/testpilot_database.dart';
+import '../models/qa_models.dart';
 import 'native_bridge_service.dart';
 import 'storage_service.dart';
 
@@ -12,25 +15,27 @@ class TestPilotStateService extends GetxService {
   TestPilotStateService({
     required this.nativeBridge,
     required this.storageService,
-  });
+    TestPilotDatabase? database,
+  }) : _database = database ?? TestPilotDatabase();
 
   final NativeBridgeService nativeBridge;
   final StorageService storageService;
+  final TestPilotDatabase _database;
 
   // Onboarding & Auth state
   final RxBool isLoggedIn = false.obs;
   final RxBool isGuestMode = true.obs;
   final RxBool keepLoggedIn = true.obs;
-  final RxString userName = 'Riya Sharma'.obs;
-  final RxString userEmail = 'riya@mail.com'.obs;
-  final RxString pendingResetEmail = 'riya@mail.com'.obs;
+  final RxString userName = ''.obs;
+  final RxString userEmail = ''.obs;
+  final RxString pendingResetEmail = ''.obs;
 
   // Permissions state (14–17)
-  final RxBool accessibilityEnabled = true.obs;
-  final RxBool restrictedSettingsAllowed = true.obs;
+  final RxBool accessibilityEnabled = false.obs;
+  final RxBool restrictedSettingsAllowed = false.obs;
   final RxBool overlayBubbleAllowed = false.obs;
-  final RxBool screenRecordAllowed = true.obs;
-  final RxBool notificationsAllowed = true.obs;
+  final RxBool screenRecordAllowed = false.obs;
+  final RxBool notificationsAllowed = false.obs;
   final RxBool unrestrictedBattery = false.obs;
   final RxBool crashLogsGranted = false.obs;
 
@@ -39,78 +44,33 @@ class TestPilotStateService extends GetxService {
       (restrictedSettingsAllowed.value ? 1 : 0) +
       (overlayBubbleAllowed.value ? 1 : 0);
 
-  // On-device AI state (18, 55)
+  static const String _prefPreferCloudAiKey = 'ai_prefer_cloud';
+
+  // On-device / cloud AI state (18, 55)
   final RxBool aiModelReady = true.obs;
   final RxBool aiModelDownloading = false.obs;
-  final RxDouble aiDownloadProgress = 0.44.obs;
+  final RxDouble aiDownloadProgress = 0.0.obs;
   final RxBool aiUseWifiOnly = true.obs;
+  final RxBool preferCloudAi = false.obs;
   final RxBool visionChecksEnabled = true.obs;
   final RxInt deleteTestsOlderThanDays = 30.obs;
   final RxList<String> dismissedTips = <String>[].obs;
   Timer? _downloadTimer;
 
-  // Installed / Target Apps (22)
-  final RxList<TargetApp> installedApps = <TargetApp>[
-    const TargetApp(
-      id: 'app_buggyshop',
-      name: 'BuggyShop',
-      packageName: 'com.example.buggyshop',
-      version: '1.0.3',
-      isDebug: true,
-      lastTestedLabel: 'Today',
-      iconKey: 'shop',
-    ),
-    const TargetApp(
-      id: 'app_fitpulse',
-      name: 'FitPulse',
-      packageName: 'in.fitpulse.app',
-      version: '2.1.0',
-      isDebug: true,
-      lastTestedLabel: 'Dec 15',
-      iconKey: 'fitness',
-    ),
-    const TargetApp(
-      id: 'app_noteflow',
-      name: 'NoteFlow',
-      packageName: 'dev.noteflow.notes',
-      version: '0.9.4',
-      isDebug: false,
-      lastTestedLabel: 'Dec 14',
-      iconKey: 'notes',
-    ),
-    const TargetApp(
-      id: 'app_splitwise',
-      name: 'SplitWise Clone',
-      packageName: 'com.hackathon.split',
-      version: '0.4.0',
-      isDebug: false,
-      lastTestedLabel: 'Never',
-      iconKey: 'wallet',
-    ),
-    const TargetApp(
-      id: 'app_settings_sys',
-      name: 'Android Settings',
-      packageName: 'com.android.settings',
-      version: '16',
-      isDebug: false,
-      isSystem: true,
-      lastTestedLabel: 'Never',
-      iconKey: 'system',
-    ),
-  ].obs;
+  // Real installed / target apps loaded from Android PackageManager
+  final RxList<TargetApp> installedApps = <TargetApp>[].obs;
+  final RxBool isLoadingInstalledApps = false.obs;
 
   // New test setup draft (22–27)
   final Rx<TargetApp> selectedApp = const TargetApp(
-    id: 'app_buggyshop',
-    name: 'BuggyShop',
-    packageName: 'com.example.buggyshop',
-    version: '1.0.3',
-    isDebug: true,
-    lastTestedLabel: 'Today',
-    iconKey: 'shop',
+    id: '',
+    name: 'No app selected',
+    packageName: '',
+    version: '',
+    isDebug: false,
   ).obs;
   final RxBool followGoalMode = true.obs;
-  final RxString goalText = 'Sign up, then add something to the cart'.obs;
+  final RxString goalText = ''.obs;
   final RxInt stepBudget = 50.obs;
   final RxList<String> neverTapWords = <String>[
     'Pay',
@@ -122,66 +82,71 @@ class TestPilotStateService extends GetxService {
   ].obs;
   final RxBool tryTrickyInputs = true.obs;
   final RxBool rotationTest = false.obs;
-  final Rx<TestAccountConfig> testAccount = const TestAccountConfig(
-    emailOrUsername: 'test@buggyshop.in',
-    password: 'Password123',
-    tryWrongLogins: true,
-  ).obs;
-  final RxString appDescription =
-      'A shopping app. People sign up, browse products, add to cart and check out.'
-          .obs;
-  final RxList<AppExpectation> expectations = <AppExpectation>[
-    const AppExpectation(
-      id: 'exp_1',
-      text: 'After login, my name shows on Home',
-      isEnabled: true,
-      resultLabel: 'Passed',
-    ),
-    const AppExpectation(
-      id: 'exp_2',
-      text: 'Cart badge shows the number of items',
-      isEnabled: true,
-      resultLabel: 'Failed',
-    ),
-  ].obs;
+  final Rx<TestAccountConfig> testAccount = const TestAccountConfig().obs;
+  final RxString appDescription = ''.obs;
+  final RxList<AppExpectation> expectations = <AppExpectation>[].obs;
 
   // Live test execution state (21, 28–36)
   final RxBool hasActiveTest = false.obs;
   final RxBool livePaused = false.obs;
   final RxBool liveCrashCaught = false.obs;
   final RxBool liveOtpPaused = false.obs;
-  final RxInt liveStep = 23.obs;
+  final RxInt liveStep = 0.obs;
   final RxInt liveTotalSteps = 50.obs;
-  final RxInt liveScreensFound = 14.obs;
-  final RxInt liveElapsedSeconds = 192.obs;
+  final RxInt liveScreensFound = 0.obs;
+  final RxInt liveElapsedSeconds = 0.obs;
   final Rx<OverlayPreviewMode> overlayPreviewMode =
       OverlayPreviewMode.running.obs;
   Timer? _liveTimer;
 
   // Replay state (43–45)
-  final RxInt replayStep = 4.obs;
+  final RxInt replayStep = 1.obs;
   final RxBool replayRunning = false.obs;
-  final RxBool replayReproduced = true.obs;
+  final RxBool replayReproduced = false.obs;
 
   // GitHub integration state (50–53)
   final RxBool githubConnected = false.obs;
-  final RxString githubUsername = 'riya-dev'.obs;
-  final RxList<String> githubRepos = <String>[
-    'riya-dev/buggyshop',
-    'riya-dev/fitpulse-android',
-  ].obs;
-  final RxString selectedGithubRepo = 'riya-dev/buggyshop'.obs;
-  final RxInt nextGithubIssueNumber = 42.obs;
+  final RxString githubUsername = ''.obs;
+  final RxList<String> githubRepos = <String>[].obs;
+  final RxString selectedGithubRepo = ''.obs;
+  final RxInt nextGithubIssueNumber = 1.obs;
 
-  // Historical & active runs (19, 20, 37–41, 46–48, 54)
+  // Real executed & persisted runs (empty until user runs a test)
   final RxList<TestRunRecord> testRuns = <TestRunRecord>[].obs;
-  final RxString selectedRunId = 'run_1'.obs;
-  final RxString selectedBugId = 'bug_1'.obs;
+  final RxMap<String, TestSession> sessionsById = <String, TestSession>{}.obs;
+  final RxString selectedRunId = ''.obs;
+  final RxString selectedBugId = ''.obs;
 
   @override
   void onInit() {
     super.onInit();
-    _seedDemoHistory();
+    unawaited(_loadAiPreference());
+    unawaited(loadPersistedRuns());
+  }
+
+  Future<void> _loadAiPreference() async {
+    try {
+      final prefs = storageService.preferences ??
+          await SharedPreferences.getInstance();
+      final saved = prefs.getBool(_prefPreferCloudAiKey);
+      if (saved != null) {
+        preferCloudAi.value = saved;
+      }
+    } catch (_) {
+      // Ignore in host tests if preferences plugin is unavailable.
+    }
+  }
+
+  /// Toggles whether TestPilot prefers cloud-based AI over on-device Gemma 4.
+  Future<void> setPreferCloudAi(bool useCloud) async {
+    preferCloudAi.value = useCloud;
+    try {
+      final prefs = storageService.preferences ??
+          await SharedPreferences.getInstance();
+      await prefs.setBool(_prefPreferCloudAiKey, useCloud);
+    } catch (_) {
+      // Ignore in host tests if preferences plugin is unavailable.
+    }
   }
 
   @override
@@ -191,296 +156,234 @@ class TestPilotStateService extends GetxService {
     super.onClose();
   }
 
-  void _seedDemoHistory() {
-    if (testRuns.isNotEmpty) return;
+  /// Loads real user-executed sessions persisted in SQLite on startup.
+  Future<void> loadPersistedRuns() async {
+    try {
+      final sessions = await _database.loadAllSessions();
+      if (sessions.isEmpty) return;
 
-    const buggyShop = TargetApp(
-      id: 'app_buggyshop',
-      name: 'BuggyShop',
-      packageName: 'com.example.buggyshop',
-      version: '1.0.3',
-      isDebug: true,
-      lastTestedLabel: 'Today',
-      iconKey: 'shop',
+      final records = <TestRunRecord>[];
+      for (final session in sessions) {
+        sessionsById[session.id] = session;
+        records.add(_sessionToRunRecord(session));
+      }
+      testRuns.assignAll(records);
+      if (selectedRunId.value.isEmpty && records.isNotEmpty) {
+        selectedRunId.value = records.first.id;
+      }
+    } catch (_) {
+      // Ignore in host widget tests where sqflite plugin is unavailable.
+    }
+  }
+
+  /// Queries Android `PackageManager` for launchable installed apps.
+  Future<void> refreshInstalledApps() async {
+    isLoadingInstalledApps.value = true;
+    try {
+      final rawList = await nativeBridge.listInstalledApps().timeout(
+            const Duration(seconds: 3),
+          );
+      final testedByPkg = <String, String>{};
+      for (final run in testRuns) {
+        testedByPkg.putIfAbsent(run.app.packageName, () => run.dateLabel);
+      }
+      final apps = rawList
+          .map((Map<String, dynamic> item) {
+            final pkg = item['packageName']?.toString() ?? '';
+            final name = item['appName']?.toString() ?? pkg;
+            final version = item['versionName']?.toString() ?? '1.0.0';
+            final isDebug = item['isDebug'] == true;
+            final isSystem = item['isSystem'] == true;
+            return TargetApp(
+              id: pkg,
+              name: name,
+              packageName: pkg,
+              version: version,
+              isDebug: isDebug,
+              isSystem: isSystem,
+              lastTestedLabel: testedByPkg[pkg] ?? 'Never',
+              iconKey: 'app',
+            );
+          })
+          .where((TargetApp app) => app.packageName.isNotEmpty)
+          .toList()
+        ..sort((TargetApp a, TargetApp b) =>
+            a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      installedApps.assignAll(apps);
+    } on NativeBridgeException {
+      // Keep current list on host tests where native channel isn't attached.
+    } on TimeoutException {
+      // Avoid spinning forever if platform channel does not respond.
+    } finally {
+      isLoadingInstalledApps.value = false;
+    }
+  }
+
+  /// Inserts or updates a real [TestSession] into Home & History state.
+  void upsertRunFromSession(TestSession session, {String? blockedMessage}) {
+    sessionsById[session.id] = session;
+    final record = _sessionToRunRecord(session, blockedMessage: blockedMessage);
+
+    final idx = testRuns.indexWhere((TestRunRecord r) => r.id == record.id);
+    if (idx >= 0) {
+      testRuns[idx] = record;
+    } else {
+      testRuns.insert(0, record);
+    }
+    selectedRunId.value = record.id;
+    if (record.bugs.isNotEmpty) {
+      selectedBugId.value = record.bugs.first.id;
+    }
+
+    // Update lastTestedLabel on matching installed app entry if present.
+    final appIdx = installedApps.indexWhere(
+      (TargetApp a) => a.packageName == record.app.packageName,
     );
-    const buggyShopPrev = TargetApp(
-      id: 'app_buggyshop_prev',
-      name: 'BuggyShop',
-      packageName: 'com.example.buggyshop',
-      version: '1.0.2',
-      isDebug: true,
-      lastTestedLabel: 'Yesterday',
-      iconKey: 'shop',
+    if (appIdx >= 0) {
+      final existing = installedApps[appIdx];
+      installedApps[appIdx] = TargetApp(
+        id: existing.id,
+        name: existing.name,
+        packageName: existing.packageName,
+        version: existing.version,
+        isDebug: existing.isDebug,
+        isSystem: existing.isSystem,
+        lastTestedLabel: record.dateLabel,
+        iconKey: existing.iconKey,
+      );
+    }
+  }
+
+  TestSession? sessionForRun(String runId) => sessionsById[runId];
+
+  TestRunRecord _sessionToRunRecord(
+    TestSession session, {
+    String? blockedMessage,
+  }) {
+    final now = DateTime.now();
+    final started = session.startedAt;
+    final sameDay = started.year == now.year &&
+        started.month == now.month &&
+        started.day == now.day;
+    final yesterday = now.subtract(const Duration(days: 1));
+    final isYesterday = started.year == yesterday.year &&
+        started.month == yesterday.month &&
+        started.day == yesterday.day;
+
+    final hh = started.hour.toString().padLeft(2, '0');
+    final mm = started.minute.toString().padLeft(2, '0');
+    final dateGroup = sameDay
+        ? 'Today'
+        : (isYesterday ? 'Yesterday' : '${started.month}/${started.day}');
+    final dateLabel = sameDay ? 'Today $hh:$mm' : '$dateGroup $hh:$mm';
+
+    final ended = session.endedAt ?? DateTime.now();
+    final totalSec = ended.difference(started).inSeconds.clamp(0, 86400);
+    final mins = totalSec ~/ 60;
+    final secs = totalSec % 60;
+    final durationLabel = mins > 0 ? '$mins min $secs s' : '$secs s';
+
+    final distinctScreens = session.steps
+        .map((TestStep s) => s.screenName.trim())
+        .where((String s) => s.isNotEmpty && s != '—' && s != 'TestPilot')
+        .toSet()
+        .length;
+
+    final mappedBugs = session.bugs.map((BugReport b) {
+      final sev = switch (b.severity.toLowerCase()) {
+        'critical' => BugSeverity.critical,
+        'high' => BugSeverity.high,
+        'low' => BugSeverity.low,
+        _ => BugSeverity.medium,
+      };
+      final tsSec = b.videoTimestamp?.round() ?? 0;
+      final vidMin = tsSec ~/ 60;
+      final vidRem = (tsSec % 60).toString().padLeft(2, '0');
+      return BugFinding(
+        id: b.id,
+        title: b.title,
+        severity: sev,
+        stepNumber: b.reproductionSteps.length,
+        screenName: b.screenName.isNotEmpty ? b.screenName : 'Unknown',
+        errorBanner: b.description,
+        expected: b.expectedResult,
+        actual: b.actualResult,
+        aiHypothesis: b.verificationStatus,
+        crashLog: b.actualResult,
+        videoClipName: session.evidence
+                .firstWhereOrNull((TestEvidence e) =>
+                    e.bugId == b.id && e.kind == 'video')
+                ?.filePath ??
+            '',
+        videoDuration: '$vidMin:$vidRem',
+        deviceName: 'Android Device',
+        androidVersion: session.environment,
+        appVersion: session.app.versionName,
+        freeMemory: '—',
+        temperature: '—',
+        battery: '—',
+        stepsToReproduce: b.reproductionSteps,
+      );
+    }).toList();
+
+    final mappedSteps = session.steps.reversed.map((TestStep st) {
+      final m = (st.timestampSeconds ~/ 60).toString().padLeft(2, '0');
+      final s = (st.timestampSeconds % 60).toString().padLeft(2, '0');
+      final status = switch (st.status.toLowerCase()) {
+        'failed' => StepStatus.crash,
+        'warning' || 'blocked' => StepStatus.warning,
+        'running' || 'started' => StepStatus.running,
+        _ => StepStatus.passed,
+      };
+      return TestStepRecord(
+        stepNumber: st.stepNumber,
+        timestamp: '$m:$s',
+        actionLabel: st.action,
+        screenName: st.screenName,
+        detail: st.detail,
+        status: status,
+      );
+    }).toList();
+
+    final statusLabel = switch (session.status.toLowerCase()) {
+      'completed' => 'Completed',
+      'stopped' => 'Stopped',
+      'failed' => 'Failed',
+      'running' => 'Running',
+      _ => session.status,
+    };
+
+    return TestRunRecord(
+      id: session.id,
+      app: TargetApp(
+        id: session.app.packageName,
+        name: session.app.appName,
+        packageName: session.app.packageName,
+        version: session.app.versionName,
+        isDebug: true,
+        lastTestedLabel: dateLabel,
+      ),
+      dateLabel: dateLabel,
+      dateGroup: dateGroup,
+      modeLabel: session.scenarios.isNotEmpty
+          ? 'AI Plan'
+          : (session.objective.trim().isNotEmpty ? 'Goal' : session.depth.label),
+      goal: session.objective.trim().isNotEmpty
+          ? session.objective.trim()
+          : 'Autonomous exploration',
+      durationLabel: durationLabel,
+      stepsCompleted: session.steps.length,
+      totalSteps: session.depth.maxSteps,
+      screensFound: distinctScreens,
+      bugs: mappedBugs,
+      possibleBugs: const <PossibleBugFinding>[],
+      steps: mappedSteps,
+      blockedMessage: blockedMessage ??
+          (session.status.toLowerCase() == 'failed'
+              ? 'Test run ended with an error.'
+              : null),
+      statusLabel: statusLabel,
     );
-    const fitPulse = TargetApp(
-      id: 'app_fitpulse',
-      name: 'FitPulse',
-      packageName: 'in.fitpulse.app',
-      version: '2.1.0',
-      isDebug: true,
-      lastTestedLabel: 'Dec 15',
-      iconKey: 'fitness',
-    );
-    const noteFlow = TargetApp(
-      id: 'app_noteflow',
-      name: 'NoteFlow',
-      packageName: 'dev.noteflow.notes',
-      version: '0.9.4',
-      isDebug: false,
-      lastTestedLabel: 'Dec 14',
-      iconKey: 'notes',
-    );
-
-    const sampleBugs = <BugFinding>[
-      BugFinding(
-        id: 'bug_1',
-        title: 'Crash on a 70-letter name in Create account',
-        severity: BugSeverity.critical,
-        stepNumber: 23,
-        screenName: 'Create account',
-        errorBanner: 'BuggyShop keeps stopping',
-        expected: 'A validation message or the next screen',
-        actual: 'The app closed ("BuggyShop keeps stopping")',
-        aiHypothesis:
-            'The name field appears to pass an unchecked string directly into a local database column capped at 60 characters, throwing an unhandled SQLiteException on submit.',
-        crashLog:
-            'FATAL EXCEPTION: main\nProcess: com.example.buggyshop, PID: 18422\nandroid.database.sqlite.SQLiteConstraintException: length > 60\n  at com.example.buggyshop.Signup.submit(Signup.kt:42)',
-        videoClipName: 'bug_23_crash.mp4',
-        videoDuration: '0:13',
-        deviceName: 'iQOO 16',
-        androidVersion: 'Android 17',
-        appVersion: '1.0.3 (debug)',
-        freeMemory: '5.2 GB',
-        temperature: '38 °C',
-        battery: '61%',
-        stepsToReproduce: <String>[
-          'Open BuggyShop',
-          'Log in with the test account',
-          'Tap Create account',
-          'Type a 70-letter name into Full name',
-          'Tap Continue',
-        ],
-      ),
-      BugFinding(
-        id: 'bug_2',
-        title: 'Continue does nothing on Phone number',
-        severity: BugSeverity.high,
-        stepNumber: 44,
-        screenName: 'Phone number',
-        errorBanner: 'No response after 3 taps',
-        expected: 'Advances to verification or shows format error',
-        actual: 'Button remains idle after entering +91 9876543210',
-        aiHypothesis:
-            'Click handler appears gated on an uninitialized country code state when the prefix is typed manually.',
-        crashLog:
-            'W/InputEventReceiver: App did not trigger navigation within 3000ms of tap on btn_continue',
-        videoClipName: 'bug_44_stuck.mp4',
-        videoDuration: '0:09',
-        deviceName: 'iQOO 16',
-        androidVersion: 'Android 17',
-        appVersion: '1.0.3 (debug)',
-        freeMemory: '5.2 GB',
-        temperature: '38 °C',
-        battery: '60%',
-        stepsToReproduce: <String>[
-          'Open BuggyShop',
-          'Navigate to Phone number',
-          'Enter +91 9876543210',
-          'Tap Continue',
-        ],
-      ),
-      BugFinding(
-        id: 'bug_3',
-        title: '"null" shown on the profile screen',
-        severity: BugSeverity.medium,
-        stepNumber: 31,
-        screenName: 'Profile',
-        errorBanner: 'Literal "null" text rendered',
-        expected: 'Placeholder or empty state when bio is unset',
-        actual: 'Displays literal string "null" below avatar',
-        aiHypothesis:
-            'String interpolation formats a nullable displayBio property directly without a fallback.',
-        crashLog: 'I/TestPilotOracle: Unexpected literal "null" text node in Profile',
-        videoClipName: 'bug_31_null.mp4',
-        videoDuration: '0:08',
-        deviceName: 'iQOO 16',
-        androidVersion: 'Android 17',
-        appVersion: '1.0.3 (debug)',
-        freeMemory: '5.2 GB',
-        temperature: '37 °C',
-        battery: '61%',
-        stepsToReproduce: <String>[
-          'Open BuggyShop',
-          'Tap Profile tab',
-          'Inspect user bio line',
-        ],
-      ),
-      BugFinding(
-        id: 'bug_4',
-        title: 'Product subtitle clipped on small width',
-        severity: BugSeverity.low,
-        stepNumber: 12,
-        screenName: 'Shop',
-        errorBanner: 'Text truncation overlap',
-        expected: 'Ellipsized single-line subtitle',
-        actual: 'Price badge overlaps second line on 360dp width',
-        aiHypothesis:
-            'Row container lacks Expanded wrapper around title column.',
-        crashLog: 'I/TestPilotOracle: Bounds intersection detected on Shop card #2',
-        videoClipName: 'bug_12_clip.mp4',
-        videoDuration: '0:06',
-        deviceName: 'iQOO 16',
-        androidVersion: 'Android 17',
-        appVersion: '1.0.3 (debug)',
-        freeMemory: '5.3 GB',
-        temperature: '36 °C',
-        battery: '62%',
-        stepsToReproduce: <String>[
-          'Open BuggyShop',
-          'Open Shop catalog',
-          'Scroll to Water bottle row',
-        ],
-      ),
-      BugFinding(
-        id: 'bug_5',
-        title: 'Back button exits Checkout instead of returning to Cart',
-        severity: BugSeverity.medium,
-        stepNumber: 38,
-        screenName: 'Checkout',
-        errorBanner: 'Unexpected back stack exit',
-        expected: 'Returns to Cart screen',
-        actual: 'Navigates to Home tab and clears draft selection',
-        aiHypothesis:
-            'Checkout route replaces Cart instead of pushing onto stack.',
-        crashLog: 'I/TestPilotNav: Pop from Checkout landed on Home instead of Cart',
-        videoClipName: 'bug_38_back.mp4',
-        videoDuration: '0:11',
-        deviceName: 'iQOO 16',
-        androidVersion: 'Android 17',
-        appVersion: '1.0.3 (debug)',
-        freeMemory: '5.2 GB',
-        temperature: '38 °C',
-        battery: '60%',
-        stepsToReproduce: <String>[
-          'Open BuggyShop',
-          'Add Canvas bag to Cart',
-          'Tap Checkout',
-          'Press system Back',
-        ],
-      ),
-    ];
-
-    const samplePossible = <PossibleBugFinding>[
-      PossibleBugFinding(
-        id: 'poss_1',
-        title: "Cart badge didn't change",
-        confidencePercent: 80,
-        expectedSummary: 'Cart badge goes from 0 to 1',
-        actualSummary: 'Cart badge stayed at 0',
-        steps: <String>[
-          'Open BuggyShop',
-          'Open Shop',
-          'Tap Add on Canvas bag',
-          'Check top-right cart icon badge',
-        ],
-      ),
-    ];
-
-    const sampleSteps = <TestStepRecord>[
-      TestStepRecord(
-        stepNumber: 23,
-        timestamp: '03:12',
-        actionLabel: 'Type 70-letter name · Full name',
-        screenName: 'Create account',
-        detail: 'Typing a 70-letter name into Full name',
-        status: StepStatus.crash,
-      ),
-      TestStepRecord(
-        stepNumber: 22,
-        timestamp: '03:08',
-        actionLabel: 'Tap · "Create account"',
-        screenName: 'Welcome',
-        detail: 'Opened Create account form',
-      ),
-      TestStepRecord(
-        stepNumber: 21,
-        timestamp: '02:58',
-        actionLabel: 'Tap · "Sign up"',
-        screenName: 'Login',
-        detail: 'Navigated from Login to Sign up',
-      ),
-      TestStepRecord(
-        stepNumber: 20,
-        timestamp: '02:49',
-        actionLabel: 'Open BuggyShop',
-        screenName: 'Home',
-        detail: 'Launched target app',
-      ),
-    ];
-
-    testRuns.assignAll(<TestRunRecord>[
-      const TestRunRecord(
-        id: 'run_1',
-        app: buggyShop,
-        dateLabel: 'Today 11:20',
-        dateGroup: 'Today',
-        modeLabel: 'Goal',
-        goal: 'Sign up, add to cart',
-        durationLabel: '4 min 12 s',
-        stepsCompleted: 50,
-        totalSteps: 50,
-        screensFound: 14,
-        bugs: sampleBugs,
-        possibleBugs: samplePossible,
-        steps: sampleSteps,
-        blockedMessage: 'Goal blocked at step 9: Continue did nothing',
-      ),
-      TestRunRecord(
-        id: 'run_2',
-        app: buggyShopPrev,
-        dateLabel: 'Yesterday',
-        dateGroup: 'Yesterday',
-        modeLabel: 'Explore',
-        goal: 'Explore everything',
-        durationLabel: '11 min 04 s',
-        stepsCompleted: 150,
-        totalSteps: 150,
-        screensFound: 22,
-        bugs: sampleBugs,
-        possibleBugs: const <PossibleBugFinding>[],
-        steps: sampleSteps,
-      ),
-      const TestRunRecord(
-        id: 'run_3',
-        app: fitPulse,
-        dateLabel: 'Dec 15',
-        dateGroup: 'Dec 15',
-        modeLabel: 'Explore',
-        goal: 'Explore everything',
-        durationLabel: '3 min 48 s',
-        stepsCompleted: 50,
-        totalSteps: 50,
-        screensFound: 14,
-        bugs: <BugFinding>[],
-        possibleBugs: <PossibleBugFinding>[],
-        steps: sampleSteps,
-      ),
-      TestRunRecord(
-        id: 'run_4',
-        app: noteFlow,
-        dateLabel: 'Dec 14',
-        dateGroup: 'Dec 15',
-        modeLabel: 'Explore',
-        goal: 'Explore everything',
-        durationLabel: '5 min 15 s',
-        stepsCompleted: 50,
-        totalSteps: 50,
-        screensFound: 11,
-        bugs: sampleBugs.take(2).toList(),
-        possibleBugs: const <PossibleBugFinding>[],
-        steps: sampleSteps,
-      ),
-    ]);
   }
 
   TestRunRecord? get activeReportRun {
@@ -528,20 +431,10 @@ class TestPilotStateService extends GetxService {
     livePaused.value = false;
     liveCrashCaught.value = false;
     liveOtpPaused.value = false;
-    liveStep.value = 23;
+    liveStep.value = 0;
     liveTotalSteps.value = stepBudget.value;
-    liveScreensFound.value = 14;
-    liveElapsedSeconds.value = 192;
-    _liveTimer?.cancel();
-    _liveTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-      if (!hasActiveTest.value || livePaused.value || liveOtpPaused.value) {
-        return;
-      }
-      liveElapsedSeconds.value += 2;
-      if (liveStep.value < liveTotalSteps.value) {
-        liveStep.value += 1;
-      }
-    });
+    liveScreensFound.value = 0;
+    liveElapsedSeconds.value = 0;
   }
 
   void toggleLivePause() {
@@ -581,6 +474,7 @@ class TestPilotStateService extends GetxService {
       possibleBugs: run.possibleBugs,
       steps: run.steps,
       blockedMessage: run.blockedMessage,
+      statusLabel: run.statusLabel,
     );
   }
 
@@ -610,6 +504,7 @@ class TestPilotStateService extends GetxService {
       possibleBugs: run.possibleBugs,
       steps: run.steps,
       blockedMessage: run.blockedMessage,
+      statusLabel: run.statusLabel,
     );
   }
 
@@ -642,18 +537,22 @@ class TestPilotStateService extends GetxService {
         possibleBugs: run.possibleBugs,
         steps: run.steps,
         blockedMessage: run.blockedMessage,
+        statusLabel: run.statusLabel,
       );
     }
     return issueNum;
   }
 
-  void clearHistory() {
+  Future<void> clearHistory() async {
     testRuns.clear();
+    sessionsById.clear();
+    selectedRunId.value = '';
+    selectedBugId.value = '';
     hasActiveTest.value = false;
-  }
-
-  void restoreDemoHistory() {
-    testRuns.clear();
-    _seedDemoHistory();
+    try {
+      await _database.deleteAllSessions();
+    } catch (_) {
+      // Ignore on host tests without sqflite plugin.
+    }
   }
 }

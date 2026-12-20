@@ -1,5 +1,6 @@
 import '../../core/models/qa_models.dart';
 import '../../features/ai_planner/services/groq_ai_provider.dart';
+import '../../features/ai_planner/services/on_device_ai_provider.dart';
 import '../explorer/explorer.dart';
 import '../perception/screen_model.dart';
 import '../safety/credential_masker.dart';
@@ -166,12 +167,14 @@ class CompositeAiService implements AiService {
     this.localModelPath,
     this.localModelName = 'gemma-4-E2B-it.litertlm',
     this.localBackendLabel = 'LiteRT-LM',
+    this.preferCloudFirst = false,
   });
 
   final AiActionAdvisor? advisor;
   final String? localModelPath;
   final String localModelName;
   final String localBackendLabel;
+  final bool preferCloudFirst;
   final AiMetrics _metrics = AiMetrics();
   int _lastLatencyMs = 0;
 
@@ -186,6 +189,27 @@ class CompositeAiService implements AiService {
 
   @override
   Future<AiHealthStatus> healthCheck() async {
+    final cloudProvider = advisor is GroqAiProvider
+        ? advisor as GroqAiProvider
+        : (advisor is CompositeActionAdvisor &&
+                (advisor as CompositeActionAdvisor).fallback is GroqAiProvider
+            ? (advisor as CompositeActionAdvisor).fallback as GroqAiProvider
+            : null);
+
+    if (preferCloudFirst && cloudProvider != null) {
+      final key = await cloudProvider.resolveApiKey();
+      if (key != null && key.isNotEmpty) {
+        return AiHealthStatus(
+          isReady: true,
+          backendLabel: 'Cloud (${key.startsWith('sk-') ? 'OpenAI GPT' : 'Groq'})',
+          modelName: key.startsWith('sk-') ? 'gpt-4o-mini' : 'qwen/qwen3.8-27b',
+          promptVersion: AiService.currentPromptVersion,
+          lastLatencyMs: _lastLatencyMs,
+          failureCount: _metrics.failedCalls,
+        );
+      }
+    }
+
     if (localModelPath != null && localModelPath!.isNotEmpty) {
       return AiHealthStatus(
         isReady: true,
@@ -196,13 +220,13 @@ class CompositeAiService implements AiService {
         failureCount: _metrics.failedCalls,
       );
     }
-    if (advisor is GroqAiProvider) {
-      final key = await (advisor as GroqAiProvider).resolveApiKey();
+    if (cloudProvider != null) {
+      final key = await cloudProvider.resolveApiKey();
       if (key != null && key.isNotEmpty) {
         return AiHealthStatus(
           isReady: true,
-          backendLabel: 'Cloud dev (Groq)',
-          modelName: 'qwen/qwen3.8-27b',
+          backendLabel: 'Cloud backup (${key.startsWith('sk-') ? 'OpenAI GPT' : 'Groq'})',
+          modelName: key.startsWith('sk-') ? 'gpt-4o-mini' : 'qwen/qwen3.8-27b',
           promptVersion: AiService.currentPromptVersion,
           lastLatencyMs: _lastLatencyMs,
           failureCount: _metrics.failedCalls,

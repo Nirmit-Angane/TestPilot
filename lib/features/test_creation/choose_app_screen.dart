@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,6 +11,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/models/app_models.dart';
 import '../../shared/widgets/tp_badges.dart';
+import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_inputs.dart';
 import '../../shared/widgets/tp_scaffold.dart';
@@ -25,6 +28,12 @@ class _ChooseAppScreenState extends State<ChooseAppScreen> {
   final _searchCtrl = TextEditingController();
   String _filter = 'All';
   bool _showSystemApps = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(Get.find<TestPilotStateService>().refreshInstalledApps());
+  }
 
   @override
   void dispose() {
@@ -109,7 +118,44 @@ class _ChooseAppScreenState extends State<ChooseAppScreen> {
               ),
             ),
             Expanded(
-              child: ListView.separated(
+              child: state.isLoadingInstalledApps.value && filtered.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : filtered.isEmpty
+                      ? ListView(
+                          padding: const EdgeInsets.all(AppSpacing.margin),
+                          children: <Widget>[
+                            TpCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'No apps found',
+                                    style: AppTypography.titleSm,
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    'Import an APK file directly or refresh the installed app list.',
+                                    style: AppTypography.bodyMd,
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  TpPrimaryButton(
+                                    label: 'Import APK',
+                                    icon: Icons.upload_file,
+                                    onPressed: () =>
+                                        Get.toNamed<void>(AppRoutes.apkImport),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  TpSecondaryButton(
+                                    label: 'Refresh installed apps',
+                                    onPressed: () =>
+                                        state.refreshInstalledApps(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.margin,
                 ),

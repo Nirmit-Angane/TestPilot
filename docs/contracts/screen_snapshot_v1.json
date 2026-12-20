@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "timestampMs": 1734600000000,
+  "packageName": "com.smoothoperator.buggyshop",
+  "activityName": "com.smoothoperator.buggyshop.MainActivity",
+  "screenWidth": 1080,
+  "screenHeight": 2400,
+  "imeVisible": false,
+  "imeTop": null,
+  "secure": false,
+  "nodes": [
+    {
+      "nodeId": "n_1",
+      "className": "android.widget.EditText",
+      "resId": "com.smoothoperator.buggyshop:id/email_input",
+      "text": "",
+      "contentDesc": "Email",
+      "hint": "Enter email",
+      "bounds": { "left": 64, "top": 420, "right": 1016, "bottom": 560 },
+      "clickable": true,
+      "longClickable": false,
+      "editable": true,
+      "checkable": false,
+      "checked": false,
+      "scrollable": false,
+      "focused": false,
+      "enabled": true,
+      "visible": true
+    },
+    {
+      "nodeId": "n_2",
+      "className": "android.widget.Button",
+      "resId": "com.smoothoperator.buggyshop:id/login_btn",
+      "text": "Sign In",
+      "contentDesc": null,
+      "hint": null,
+      "bounds": { "left": 64, "top": 800, "right": 1016, "bottom": 944 },
+      "clickable": true,
+      "longClickable": false,
+      "editable": false,
+      "checkable": false,
+      "checked": false,
+      "scrollable": false,
+      "focused": false,
+      "enabled": true,
+      "visible": true
+    }
+  ]
+}

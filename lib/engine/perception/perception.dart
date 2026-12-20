@@ -175,6 +175,7 @@ class PerceptionEngine {
         isCrashDialog ||
         isAnrDialog ||
         packageName == 'com.google.android.permissioncontroller' ||
+        packageName == 'com.android.permissioncontroller' ||
         packageName == 'com.android.packageinstaller' ||
         packageName == 'android';
 

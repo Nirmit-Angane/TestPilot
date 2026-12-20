@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "type": "screen_changed",
+  "timestamp": "2026-12-19T14:25:00.000Z",
+  "sessionId": "session_001",
+  "packageName": "com.smoothoperator.buggyshop",
+  "screenName": "LoginScreen",
+  "message": "Window state changed",
+  "payload": {
+    "activityName": "com.smoothoperator.buggyshop.MainActivity",
+    "windowId": 12
+  }
+}

@@ -4,6 +4,7 @@ import 'dart:io';
 import '../../../core/services/storage_service.dart';
 import '../../../engine/explorer/explorer.dart';
 import '../../../engine/perception/screen_model.dart';
+import '../../../engine/safety/credential_masker.dart';
 import 'ai_provider.dart';
 
 /// Interface for an AI model that proposes the next UI action during a test.
@@ -16,10 +17,12 @@ abstract class AiActionAdvisor {
   });
 }
 
-/// Temporary cloud developer adapter using Groq's OpenAI-compatible API.
+/// Cloud AI fallback adapter supporting Groq (`gsk_...`, including `gpt-oss-120b`
+/// and `qwen3.8`) and OpenAI GPT (`sk-...`, `gpt-4o-mini`) endpoints.
 ///
-/// Reads the API key from `flutter_secure_storage` (`groq_api_key`) or
-/// `--dart-define=GROQ_API_KEY=...` so no secret is ever committed to source.
+/// Reads the API key from `flutter_secure_storage` (`groq_api_key` / `openai_api_key`)
+/// or `--dart-define=GROQ_API_KEY=...` / `--dart-define=OPENAI_API_KEY=...`
+/// so no secret is ever committed to source.
 class GroqAiProvider implements AIProvider, AiActionAdvisor {
   GroqAiProvider({
     this.storageService,
@@ -28,13 +31,19 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
   }) : _httpClientFactory = httpClientFactory ?? HttpClient.new;
 
   static const String secureStorageKey = 'groq_api_key';
+  static const String openaiSecureStorageKey = 'openai_api_key';
   static const String _compileTimeKey = String.fromEnvironment('GROQ_API_KEY');
-  static const String _endpoint =
+  static const String _compileTimeOpenAiKey =
+      String.fromEnvironment('OPENAI_API_KEY');
+  static const String _groqEndpoint =
       'https://api.groq.com/openai/v1/chat/completions';
-  static const String _modelsEndpoint =
+  static const String _groqModelsEndpoint =
       'https://api.groq.com/openai/v1/models';
+  static const String _openaiEndpoint =
+      'https://api.openai.com/v1/chat/completions';
   static const String _defaultTextModel = 'qwen/qwen3.8-27b';
   static const String _defaultVisionModel = 'qwen/qwen3.8-27b';
+  static const String _defaultOpenAiModel = 'gpt-4o-mini';
 
   final StorageService? storageService;
   final String? apiKeyOverride;
@@ -43,6 +52,8 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
   String? _cachedTextModel;
   String? _cachedVisionModel;
   String? lastError;
+
+  bool _isOpenAiKey(String key) => key.startsWith('sk-');
 
   Future<String?> resolveApiKey() async {
     if (apiKeyOverride != null && apiKeyOverride!.trim().isNotEmpty) {
@@ -55,11 +66,20 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
       if (stored != null && stored.trim().isNotEmpty) {
         return stored.trim();
       }
+      final storedOpenAi = await storageService?.secureStorage.read(
+        key: openaiSecureStorageKey,
+      );
+      if (storedOpenAi != null && storedOpenAi.trim().isNotEmpty) {
+        return storedOpenAi.trim();
+      }
     } catch (_) {
       // Ignore secure storage read errors in host tests.
     }
     if (_compileTimeKey.trim().isNotEmpty) {
       return _compileTimeKey.trim();
+    }
+    if (_compileTimeOpenAiKey.trim().isNotEmpty) {
+      return _compileTimeOpenAiKey.trim();
     }
     return null;
   }
@@ -73,10 +93,14 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
     if (apiKey == null) {
       return const AIResponse(
         rawText: '',
-        providerName: 'groq (no key)',
+        providerName: 'cloud (no key)',
         isAvailable: false,
       );
     }
+
+    const masker = CredentialMasker();
+    final safeSystem = masker.mask(systemPrompt);
+    final safeUser = masker.mask(userPrompt);
 
     try {
       final model = await _resolveModel(apiKey: apiKey, vision: false);
@@ -84,20 +108,21 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
         apiKey: apiKey,
         model: model,
         messages: <Map<String, Object?>>[
-          <String, Object?>{'role': 'system', 'content': systemPrompt},
-          <String, Object?>{'role': 'user', 'content': userPrompt},
+          <String, Object?>{'role': 'system', 'content': safeSystem},
+          <String, Object?>{'role': 'user', 'content': safeUser},
         ],
       );
+      final label = _isOpenAiKey(apiKey) ? 'openai/$model' : 'groq/$model';
       return AIResponse(
         rawText: text ?? '',
-        providerName: 'groq/$model',
+        providerName: label,
         isAvailable: text != null && text.isNotEmpty,
       );
     } catch (e) {
       lastError = e.toString();
       return const AIResponse(
         rawText: '',
-        providerName: 'groq (error)',
+        providerName: 'cloud (error)',
         isAvailable: false,
       );
     }
@@ -113,21 +138,26 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
     final apiKey = await resolveApiKey();
     if (apiKey == null) return null;
 
+    const masker = CredentialMasker();
+    final safeObjective = masker.mask(objective);
+    final safeTitle = masker.mask(screen.title);
+    final safeSteps = masker.maskAll(recentSteps);
+
     final nodeLines = screen.elements
         .take(30)
         .map(
           (ElementRef e) =>
-              '- id=${e.nodeId}, label="${e.label}", clickable=${e.clickable}, editable=${e.editable}, center=(${e.bounds.centerX.round()},${e.bounds.centerY.round()})',
+              '- id=${e.nodeId}, label="${masker.mask(e.label)}", clickable=${e.clickable}, editable=${e.editable}, center=(${e.bounds.centerX.round()},${e.bounds.centerY.round()})',
         )
         .join('\n');
 
     final promptText = '''
 You are an autonomous Android QA testing agent.
-Testing objective: "${objective.isEmpty ? 'Explore app and find bugs' : objective}"
-Current screen: package=${screen.packageName}, title="${screen.title}", size=${screen.screenWidth}x${screen.screenHeight}
-Recent steps: ${recentSteps.isEmpty ? 'none' : recentSteps.join(' -> ')}
+Testing objective: "${safeObjective.isEmpty ? 'Explore app and find bugs' : safeObjective}"
+Current screen: package=${screen.packageName}, title="$safeTitle", size=${screen.screenWidth}x${screen.screenHeight}
+Recent steps: ${safeSteps.isEmpty ? 'none' : safeSteps.join(' -> ')}
 Accessibility nodes (${screen.elements.length}):
-${nodeLines.isEmpty ? '(none exposed — rely on the screenshot)' : nodeLines}
+${nodeLines.isEmpty ? '(none exposed)' : nodeLines}
 
 Return ONLY valid JSON for the single next action:
 {
@@ -144,29 +174,9 @@ Rules:
 - Prefer nodeId when available; otherwise provide accurate normalized x,y (0..1000).
 ''';
 
-    String? imageDataUri;
-    if (screenshotPath != null && screenshotPath.isNotEmpty) {
-      try {
-        final bytes = await File(screenshotPath).readAsBytes();
-        if (bytes.isNotEmpty) {
-          imageDataUri = 'data:image/jpeg;base64,${base64Encode(bytes)}';
-        }
-      } catch (_) {}
-    }
-
-    final useVision = imageDataUri != null;
-    final userContent = useVision
-        ? <Map<String, Object?>>[
-            <String, Object?>{'type': 'text', 'text': promptText},
-            <String, Object?>{
-              'type': 'image_url',
-              'image_url': <String, Object?>{'url': imageDataUri},
-            },
-          ]
-        : promptText;
-
+    // Privacy rule: never upload device screenshots off the phone to cloud APIs.
     try {
-      final model = await _resolveModel(apiKey: apiKey, vision: useVision);
+      final model = await _resolveModel(apiKey: apiKey, vision: false);
       final raw = await _postChatCompletion(
         apiKey: apiKey,
         model: model,
@@ -175,7 +185,7 @@ Rules:
             'role': 'system',
             'content': 'Output strict JSON only. No markdown fences.',
           },
-          <String, Object?>{'role': 'user', 'content': userContent},
+          <String, Object?>{'role': 'user', 'content': promptText},
         ],
       );
       if (raw == null || raw.isEmpty) return null;
@@ -280,10 +290,11 @@ Rules:
     required String model,
     required List<Map<String, Object?>> messages,
   }) async {
+    final endpoint = _isOpenAiKey(apiKey) ? _openaiEndpoint : _groqEndpoint;
     final client = _httpClientFactory();
     client.connectionTimeout = const Duration(seconds: 10);
     try {
-      final request = await client.postUrl(Uri.parse(_endpoint));
+      final request = await client.postUrl(Uri.parse(endpoint));
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $apiKey');
       request.headers.contentType = ContentType.json;
       request.write(
@@ -322,13 +333,16 @@ Rules:
     required String apiKey,
     required bool vision,
   }) async {
+    if (_isOpenAiKey(apiKey)) {
+      return _defaultOpenAiModel;
+    }
     if (vision && _cachedVisionModel != null) return _cachedVisionModel!;
     if (!vision && _cachedTextModel != null) return _cachedTextModel!;
 
     final client = _httpClientFactory();
     client.connectionTimeout = const Duration(seconds: 8);
     try {
-      final request = await client.getUrl(Uri.parse(_modelsEndpoint));
+      final request = await client.getUrl(Uri.parse(_groqModelsEndpoint));
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $apiKey');
       final response = await request.close().timeout(const Duration(seconds: 10));
       final body = await response.transform(utf8.decoder).join();

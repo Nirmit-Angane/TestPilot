@@ -1,9 +1,13 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:testpilot/app/app.dart';
 import 'package:testpilot/app/routes/app_routes.dart';
+import 'package:testpilot/core/constants/channel_constants.dart';
+import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/auth_service.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/core/services/public_api_service.dart';
@@ -54,13 +58,26 @@ void main() {
     });
   }
 
+  const nativeChannel = MethodChannel(ChannelConstants.nativeMethodChannel);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
   setUp(() {
     Get.reset();
     Get.testMode = true;
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    messenger.setMockMethodCallHandler(nativeChannel, (MethodCall call) async {
+      if (call.method == ChannelConstants.methodListInstalledApps) {
+        return <Map<String, Object?>>[];
+      }
+      throw MissingPluginException('Unmocked ${call.method}');
+    });
   });
 
-  tearDown(Get.reset);
+  tearDown(() {
+    messenger.setMockMethodCallHandler(nativeChannel, null);
+    Get.reset();
+  });
 
   testWidgets('Onboarding advances to Welcome and Home', (
     WidgetTester tester,
@@ -86,7 +103,7 @@ void main() {
     expect(find.text('Permissions'), findsOneWidget);
   });
 
-  testWidgets('Home dashboard renders recent tests and navigates to New test', (
+  testWidgets('Home dashboard starts empty without dummy data and navigates to New test', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -99,11 +116,102 @@ void main() {
 
     expect(find.text('TestPilot'), findsOneWidget);
     expect(find.text('AI ready'), findsOneWidget);
-    expect(find.text('BuggyShop 1.0.3'), findsWidgets);
+    expect(find.text('Test your first app'), findsOneWidget);
+    expect(find.text('No tests yet.'), findsOneWidget);
+    expect(find.textContaining('BuggyShop'), findsNothing);
+    expect(find.textContaining('FitPulse'), findsNothing);
+    expect(find.textContaining('NoteFlow'), findsNothing);
 
     await tester.tap(find.text('New test'));
     await tester.pumpAndSettle();
     expect(find.text('Choose an app'), findsOneWidget);
+  });
+
+  testWidgets('Home dashboard displays real executed test results and opens report', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TestPilotApp(
+        initialBinding: buildTestBinding(),
+        initialRoute: AppRoutes.home,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final state = Get.find<TestPilotStateService>();
+    final now = DateTime.now();
+    state.upsertRunFromSession(
+      TestSession(
+        id: 'sess_real_1',
+        app: const ApkMetadata(
+          filePath: '/data/local/tmp/myshop.apk',
+          fileSizeBytes: 1024,
+          appName: 'MyShop',
+          packageName: 'com.user.myshop',
+          versionName: '2.0.1',
+          versionCode: 20,
+          minSdk: 30,
+          isInstalled: true,
+        ),
+        objective: 'Test login and checkout flow',
+        depth: TestDepth.quick,
+        categories: const <TestCategory>[TestCategory.functional],
+        environment: 'Android 15',
+        status: 'completed',
+        startedAt: now.subtract(const Duration(seconds: 42)),
+        endedAt: now,
+        scenarios: const <TestScenario>[],
+        steps: const <TestStep>[
+          TestStep(
+            id: 's1',
+            sessionId: 'sess_real_1',
+            stepNumber: 1,
+            action: 'Tap Login button',
+            screenName: 'Login',
+            status: 'passed',
+            timestampSeconds: 10,
+          ),
+          TestStep(
+            id: 's2',
+            sessionId: 'sess_real_1',
+            stepNumber: 2,
+            action: 'Tap Checkout',
+            screenName: 'Cart',
+            status: 'failed',
+            timestampSeconds: 30,
+            detail: 'NullPointerException',
+          ),
+        ],
+        bugs: const <BugReport>[
+          BugReport(
+            id: 'b1',
+            title: 'Crash on Cart checkout',
+            description: 'MyShop keeps stopping',
+            severity: 'Critical',
+            screenName: 'Cart',
+            reproductionSteps: <String>['Tap Login button', 'Tap Checkout'],
+            expectedResult: 'Opens payment summary',
+            actualResult: 'NullPointerException in CartActivity',
+            confidence: 0.95,
+            verificationStatus: 'Confirmed failure',
+          ),
+        ],
+        evidence: const <TestEvidence>[],
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('MyShop 2.0.1'), findsWidgets);
+    expect(find.text('Tested: Test login and checkout flow'), findsOneWidget);
+    expect(find.text('1 bug'), findsOneWidget);
+    expect(find.text('2 steps'), findsOneWidget);
+
+    await tester.tap(find.text('MyShop 2.0.1').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test report'), findsOneWidget);
+    expect(find.text('Crash on Cart checkout'), findsOneWidget);
   });
 
   testWidgets('Settings navigates to Edge states gallery', (
@@ -126,5 +234,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Empty, error and edge states'), findsOneWidget);
+  });
+
+  testWidgets('Settings toggles between on-device and cloud-based AI mode', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      TestPilotApp(
+        initialBinding: buildTestBinding(),
+        initialRoute: AppRoutes.settings,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final state = Get.find<TestPilotStateService>();
+    expect(state.preferCloudAi.value, isFalse);
+
+    final toggleFinder = find.widgetWithText(SwitchListTile, 'Use cloud-based AI');
+    await tester.drag(find.byType(ListView), const Offset(0, -350));
+    await tester.pumpAndSettle();
+    await tester.tap(toggleFinder);
+    await tester.pumpAndSettle();
+
+    expect(state.preferCloudAi.value, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('ai_prefer_cloud'), isTrue);
   });
 }

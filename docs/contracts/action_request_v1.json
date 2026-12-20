@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "actionType": "tap",
+  "nodeId": "n_2",
+  "resId": "com.smoothoperator.buggyshop:id/login_btn",
+  "fallbackLabel": "Sign In",
+  "bounds": { "left": 64, "top": 800, "right": 1016, "bottom": 944 },
+  "text": null,
+  "direction": null,
+  "globalActionCode": null
+}
