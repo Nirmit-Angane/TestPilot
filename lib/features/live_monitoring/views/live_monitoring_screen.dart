@@ -89,7 +89,9 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
         child: Obx(() {
           final running = _exec.isRunning.value;
           final paused = _exec.isPaused.value;
-          final app = Get.find<TestPilotStateService>();
+          final app = Get.isRegistered<TestPilotStateService>()
+              ? Get.find<TestPilotStateService>()
+              : null;
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -122,6 +124,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                   // Only once this run is saved, so no other report opens.
                   onPressed:
                       (_exec.realActions.value == 0 && _exec.bugs.isEmpty) ||
+                          app == null ||
                           !app.testRuns.any(
                             (run) => run.id == _exec.sessionId.value,
                           )
