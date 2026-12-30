@@ -15,8 +15,10 @@ const _app = 'com.example.app';
 Future<List<BugReport>> _run({
   required int blankReads,
   bool startsBlank = false,
+  bool thenGone = false,
 }) async {
   var left = startsBlank ? blankReads : 0;
+  var gone = false;
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
         const MethodChannel(ChannelConstants.nativeMethodChannel),
@@ -25,6 +27,19 @@ Future<List<BugReport>> _run({
             case ChannelConstants.methodGetScreen:
               final blank = left > 0;
               if (blank) left -= 1;
+              if (thenGone && blank && left == 0) gone = true;
+              if (gone && !blank) {
+                return <String, Object?>{
+                  'packageName': 'com.android.launcher',
+                  'nodes': <Object?>[
+                    <String, Object?>{
+                      'nodeId': 'l_1',
+                      'text': 'Home',
+                      'bounds': <String, int>{'left': 0, 'top': 0, 'right': 90, 'bottom': 90},
+                    },
+                  ],
+                };
+              }
               return <String, Object?>{
                 'packageName': _app,
                 'nodes': <Map<String, Object?>>[
@@ -43,6 +58,9 @@ Future<List<BugReport>> _run({
                     },
                 ],
               };
+            case ChannelConstants.methodLaunchApp:
+              gone = false;
+              return null;
             case ChannelConstants.methodPerformAction:
               left = blankReads;
               return <String, Object?>{'schemaVersion': 1, 'ok': true};
@@ -64,7 +82,9 @@ Future<List<BugReport>> _run({
     maxSteps: 3,
     callbacks: SessionLoopCallbacks(onBug: bugs.add),
   );
-  return bugs.where((b) => b.title.startsWith('Blank screen')).toList();
+  return thenGone
+      ? bugs
+      : bugs.where((b) => b.title.startsWith('Blank screen')).toList();
 }
 
 void main() {
@@ -118,6 +138,12 @@ void main() {
       reportedFingerprints: <String>{},
     );
     expect(bugs, isEmpty);
+  });
+
+  test('a crashed app is a crash, not a blank screen', () async {
+    final bugs = await _run(blankReads: 3, thenGone: true);
+    expect(bugs.map((b) => b.severity), contains('Critical'));
+    expect(bugs.where((b) => b.title.startsWith('Blank screen')), isEmpty);
   });
 
   test('NEW-02: a blank screen at app start is not', () async {

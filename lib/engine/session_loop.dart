@@ -136,11 +136,16 @@ class SessionLoop {
       var screen = PerceptionEngine.fromRawSnapshot(
         await nativeBridge.getScreen(),
       );
-      // A blank screen only counts if it is still blank a moment later.
-      if (screen.traits.isBlank &&
-          screen.packageName == targetPackage &&
-          previousAction != null &&
-          previousAction.actionType != ExplorerActionType.global) {
+      // A blank screen only counts if it stays blank. A crashed app leaves an
+      // empty window under its own name for a few seconds; wait for it to go,
+      // so that is reported as a crash and not as a blank screen.
+      for (var i = 0;
+          i < 5 &&
+              screen.traits.isBlank &&
+              screen.packageName == targetPackage &&
+              previousAction != null &&
+              previousAction.actionType != ExplorerActionType.global;
+          i++) {
         await Future<void>.delayed(blankRecheckDelay);
         screen = PerceptionEngine.fromRawSnapshot(
           await nativeBridge.getScreen(),
