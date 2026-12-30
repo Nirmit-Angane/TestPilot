@@ -11,6 +11,9 @@ import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/core/services/storage_service.dart';
 import 'package:testpilot/core/services/testpilot_state_service.dart';
+import 'package:testpilot/features/apk_manager/controllers/apk_manager_controller.dart';
+import 'package:testpilot/features/apk_manager/services/apk_service.dart';
+import 'package:testpilot/features/apk_manager/views/apk_details_screen.dart';
 import 'package:testpilot/features/home/views/home_view.dart';
 import 'package:testpilot/features/live_monitoring/views/live_monitoring_screen.dart';
 import 'package:testpilot/features/test_creation/new_test_setup_screen.dart';
@@ -204,5 +207,49 @@ void main() {
     await tester.tap(find.text('Keep testing'));
     await tester.pumpAndSettle();
     expect(exec.isRunning.value, isTrue);
+  });
+
+  testWidgets('APK import leads to New test only for an installed app', (
+    WidgetTester tester,
+  ) async {
+    final state = _putState();
+    final apks = Get.put(
+      ApkManagerController(
+        apkService: ApkService(nativeBridge: Get.find<NativeBridgeService>()),
+      ),
+    );
+    apks.selectedApk.value = const ApkMetadata(
+      filePath: '/tmp/shop.apk',
+      fileSizeBytes: 1,
+      appName: 'Shop',
+      packageName: 'com.example.shop',
+      versionName: '1.0',
+      versionCode: 1,
+      minSdk: 30,
+      isInstalled: false,
+    );
+    await tester.pumpWidget(
+      GetMaterialApp(
+        home: const ApkDetailsScreen(),
+        getPages: <GetPage<dynamic>>[
+          GetPage<dynamic>(
+            name: AppRoutes.newTest,
+            page: () => const NewTestSetupScreen(),
+          ),
+        ],
+      ),
+    );
+    FilledButton next() => tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Continue'),
+    );
+    expect(next().onPressed, isNull);
+
+    apks.selectedApk.value = _apk;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New test'), findsOneWidget);
+    expect(state.selectedApp.value.packageName, 'com.example.shop');
   });
 }
