@@ -86,10 +86,6 @@ abstract final class AppPages {
       page: () => const PermissionRestrictedSettingsScreen(),
     ),
     GetPage<dynamic>(
-      name: AppRoutes.permissionAllowBubble,
-      page: () => const PermissionAllowBubbleScreen(),
-    ),
-    GetPage<dynamic>(
       name: AppRoutes.aiSetup,
       page: () => const AiModelSetupScreen(),
     ),

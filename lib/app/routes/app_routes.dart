@@ -13,7 +13,6 @@ abstract final class AppRoutes {
   static const String permissionAccessibility = '/permissions/accessibility';
   static const String permissionRestrictedSettings =
       '/permissions/restricted-settings';
-  static const String permissionAllowBubble = '/permissions/allow-bubble';
   static const String aiSetup = '/ai-setup';
 
   static const String home = '/';

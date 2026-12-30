@@ -31,7 +31,7 @@ class PermissionsSetupScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                '$doneCount of 3 needed permissions done',
+                '$doneCount of 1 needed permissions done',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -62,22 +62,13 @@ class PermissionsSetupScreen extends StatelessWidget {
               onTap: () => Get.toNamed<void>(AppRoutes.permissionAccessibility),
             ),
             const SizedBox(height: AppSpacing.sm),
-            _PermissionRow(
-              icon: Icons.verified_user_outlined,
-              title: 'Allow restricted settings',
-              description:
-                  'Android asks for this for apps outside Play Store.',
-              granted: state.restrictedSettingsAllowed.value,
+            TpCard(
               onTap: () =>
                   Get.toNamed<void>(AppRoutes.permissionRestrictedSettings),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _PermissionRow(
-              icon: Icons.picture_in_picture_alt_outlined,
-              title: 'Show the test bubble',
-              description: 'Shows what TestPilot is doing while it tests.',
-              granted: state.overlayBubbleAllowed.value,
-              onTap: () => Get.toNamed<void>(AppRoutes.permissionAllowBubble),
+              child: Text(
+                'Android blocked the setting? Allow restricted settings',
+                style: AppTypography.bodyMd,
+              ),
             ),
             const SizedBox(height: AppSpacing.xl),
             Text('Optional', style: AppTypography.titleSm),

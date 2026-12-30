@@ -145,21 +145,16 @@ class PermissionRestrictedSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = Get.find<TestPilotStateService>();
-
     return TpScaffold(
       showBack: true,
-      title: '2. Allow restricted settings',
+      title: 'Allow restricted settings',
       bottomBar: TpBottomActionBar(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             TpPrimaryButton(
-              label: 'Open App info',
-              onPressed: () {
-                state.restrictedSettingsAllowed.value = true;
-                Get.back<void>();
-              },
+              label: 'Back',
+              onPressed: () => Get.back<void>(),
             ),
           ],
         ),
@@ -168,7 +163,7 @@ class PermissionRestrictedSettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.margin),
         children: <Widget>[
           Text(
-            'On Android 13+, tap the three dots in App info to unlock accessibility.',
+            'Only needed if Android says the TestPilot setting is restricted.',
             style: AppTypography.bodyMd,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -226,7 +221,7 @@ class PermissionRestrictedSettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          const _GuidedStepRow(step: '1', text: 'Open TestPilot App info'),
+          const _GuidedStepRow(step: '1', text: 'Long-press the TestPilot icon, then tap App info'),
           const SizedBox(height: AppSpacing.sm),
           const _GuidedStepRow(
             step: '2',
@@ -236,79 +231,6 @@ class PermissionRestrictedSettingsScreen extends StatelessWidget {
           const _GuidedStepRow(
             step: '3',
             text: 'Tap Allow restricted settings',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 17._permissions_allow_bubble — Guided Display over other apps step.
-class PermissionAllowBubbleScreen extends StatelessWidget {
-  const PermissionAllowBubbleScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final state = Get.find<TestPilotStateService>();
-
-    return TpScaffold(
-      showBack: true,
-      title: '3. Allow the test bubble',
-      bottomBar: TpBottomActionBar(
-        child: TpPrimaryButton(
-          label: 'Open Settings',
-          onPressed: () {
-            state.overlayBubbleAllowed.value = true;
-            Get.back<void>();
-          },
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.margin),
-        children: <Widget>[
-          Text(
-            'Let TestPilot show a small floating pill over your app so you can pause or stop anytime.',
-            style: AppTypography.bodyMd,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TpCard(
-            radius: AppDimensions.radiusCardLg,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('Display over other apps', style: AppTypography.titleSm),
-                const SizedBox(height: AppSpacing.md),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface3,
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusInput,
-                    ),
-                    border: Border.all(color: AppColors.yellow500),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Allow display over other apps',
-                          style: AppTypography.labelMd,
-                        ),
-                      ),
-                      Switch(value: true, onChanged: (_) {}),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          const _GuidedStepRow(step: '1', text: 'Find TestPilot in the list'),
-          const SizedBox(height: AppSpacing.sm),
-          const _GuidedStepRow(
-            step: '2',
-            text: 'Turn on Allow display over other apps',
           ),
         ],
       ),

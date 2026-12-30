@@ -34,16 +34,12 @@ class TestPilotStateService extends GetxService {
 
   // Permissions state (14–17)
   final RxBool accessibilityEnabled = false.obs;
-  final RxBool restrictedSettingsAllowed = false.obs;
-  final RxBool overlayBubbleAllowed = false.obs;
   final RxBool screenRecordAllowed = false.obs;
   final RxBool notificationsAllowed = false.obs;
   final RxBool unrestrictedBattery = false.obs;
 
   int get neededPermissionsDoneCount =>
-      (accessibilityEnabled.value ? 1 : 0) +
-      (restrictedSettingsAllowed.value ? 1 : 0) +
-      (overlayBubbleAllowed.value ? 1 : 0);
+      (accessibilityEnabled.value ? 1 : 0);
 
   static const String _prefPreferCloudAiKey = 'ai_prefer_cloud';
 
