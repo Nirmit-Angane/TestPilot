@@ -6,6 +6,13 @@ import 'package:testpilot/core/constants/channel_constants.dart';
 /// A field's node text is its label until something is typed, then the value,
 /// which is the case that used to make TestPilot fill a field twice.
 class FakeBuggyShop {
+  FakeBuggyShop({this.backsToExit = 1});
+
+  /// Back presses on the first screen before the app closes. 2 is "press back
+  /// again to exit"; a huge number is an app that keeps its state on Back.
+  final int backsToExit;
+  int _rootBacks = 0;
+
   static const String package = 'com.smoothoperator.buggyshop';
 
   final List<String> _routes = <String>['login'];
@@ -39,13 +46,14 @@ class FakeBuggyShop {
           final field = _fields[id];
           if (field != null) _values[field] = args['text'] as String;
         } else if (args['actionType'] == 'tap') {
+          _rootBacks = 0;
           _taps[id]?.call();
         }
         return <String, Object?>{'schemaVersion': 1, 'ok': true};
       case ChannelConstants.methodGlobalAction:
         if (_routes.length > 1) {
           _leave();
-        } else {
+        } else if (++_rootBacks >= backsToExit) {
           _closed = true;
         }
         return true;
@@ -53,6 +61,7 @@ class FakeBuggyShop {
         launches += 1;
         if (_closed) {
           _closed = false;
+          _rootBacks = 0;
           _routes
             ..clear()
             ..add('login');

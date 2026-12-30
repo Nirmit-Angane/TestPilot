@@ -190,6 +190,9 @@ class ElementState {
   /// Set when a tried button is put back to be tapped with a long value.
   bool reopened = false;
 
+  /// A button that can be tapped (not a field or a scroll area).
+  bool tappable = false;
+
   int triedCount;
   bool leavesApp;
   bool dangerous;
@@ -206,6 +209,7 @@ class ScreenGraphNode {
     required this.title,
     required this.features,
     required this.firstStep,
+    this.packageName = '',
     this.visits = 1,
     Map<String, ElementState>? elements,
   }) : elements = elements ?? <String, ElementState>{};
@@ -215,6 +219,7 @@ class ScreenGraphNode {
   final String title;
   final Set<String> features;
   final int firstStep;
+  final String packageName;
   int visits;
 
   /// Back from here closed the app, so do not press it again.
@@ -312,6 +317,7 @@ class ScreenGraph {
       title: snapshot.title,
       features: snapshot.features,
       firstStep: step,
+      packageName: snapshot.packageName,
     );
     _mergeElements(node, snapshot.elements);
     _nodes[snapshot.signature] = node;
@@ -349,7 +355,21 @@ class ScreenGraph {
   void _mergeElements(ScreenGraphNode node, List<ElementRef> elements) {
     for (final el in elements) {
       if (!el.isInteractive) continue;
-      node.elements.putIfAbsent(el.key, ElementState.new);
+      final state = node.elements.putIfAbsent(el.key, ElementState.new);
+      final name = el.label.toLowerCase();
+      if ((el.clickable || el.checkable) &&
+          !el.editable &&
+          name != 'overview' &&
+          name != 'recents') {
+        state.tappable = true;
+      }
     }
   }
+
+  /// Buttons of [package] that were seen but never tapped.
+  int untappedButtons(String package) => _nodes.values
+      .where((ScreenGraphNode n) => n.packageName == package)
+      .expand((ScreenGraphNode n) => n.elements.values)
+      .where((ElementState s) => s.tappable && !s.tried && !s.dangerous)
+      .length;
 }

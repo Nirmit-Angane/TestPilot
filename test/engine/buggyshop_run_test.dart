@@ -6,7 +6,11 @@ import 'package:testpilot/engine/session_loop.dart';
 
 import 'fake_buggyshop.dart';
 
-Future<List<TestStep>> _run(FakeBuggyShop shop, InputFactory inputs) async {
+Future<List<TestStep>> _run(
+  FakeBuggyShop shop,
+  InputFactory inputs, {
+  int maxSteps = 150,
+}) async {
   shop.install();
   final steps = <TestStep>[];
   await SessionLoop(
@@ -15,7 +19,7 @@ Future<List<TestStep>> _run(FakeBuggyShop shop, InputFactory inputs) async {
   ).run(
     sessionId: 's',
     targetPackage: FakeBuggyShop.package,
-    maxSteps: 150,
+    maxSteps: maxSteps,
     inputFactory: inputs,
     callbacks: SessionLoopCallbacks(onStep: steps.add),
   );
@@ -43,6 +47,38 @@ void main() {
       );
     }
     expect(steps.length, lessThan(150));
+  });
+
+  const account = InputFactory(
+    testEmail: 'test@buggyshop.in',
+    testPassword: 'Buggy1234',
+  );
+
+  test('NEW-01: after logging in, restarts and opens Create account', () async {
+    final shop = FakeBuggyShop(backsToExit: 2);
+    final steps = await _run(shop, account);
+    final actions = steps.map((s) => s.action).toList();
+
+    final restart = actions.indexOf('Restart the app');
+    expect(restart, greaterThan(actions.indexOf('Tap "Profile"')));
+    expect(actions.indexOf('Tap "Create account"'), greaterThan(restart));
+    expect(shop.submittedNames, contains(longName));
+    expect(steps.length, lessThan(150));
+  });
+
+  test('NEW-01: an app that keeps its state still ends, without looping', () async {
+    final steps = await _run(FakeBuggyShop(backsToExit: 1000), account);
+    expect(
+      steps.where((s) => s.action == 'Restart the app'),
+      hasLength(1),
+    );
+    expect(steps.length, lessThan(150));
+  });
+
+  test('NEW-01: restarting stays inside the step limit', () async {
+    final steps = await _run(FakeBuggyShop(), account, maxSteps: 8);
+    expect(steps.length, lessThanOrEqualTo(8));
+    expect(steps.every((s) => s.stepNumber <= 8), isTrue);
   });
 
   test('LOGIC-001: no long value when edge cases are off', () async {

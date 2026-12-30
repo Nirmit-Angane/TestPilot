@@ -94,6 +94,7 @@ class SessionLoop {
     ActionResult? previousResult;
     final recentStepDescriptions = <String>[];
     var backInRow = 0;
+    int? untappedAtRestart;
 
     for (var stepIndex = 1; stepIndex <= maxSteps; stepIndex++) {
       if (_stopped) {
@@ -297,6 +298,39 @@ class SessionLoop {
       }
 
       if (proposed.actionType == ExplorerActionType.done) {
+        // Some buttons can only be reached from a fresh start (a login screen
+        // that the app replaced). Restart while that still finds new taps.
+        // ponytail: no path replay, so only screens the rules walk to again.
+        final untapped = graph.untappedButtons(targetPackage);
+        if (untapped > 0 &&
+            (untappedAtRestart == null || untapped < untappedAtRestart)) {
+          untappedAtRestart = untapped;
+          await _restartApp(targetPackage);
+          previousScreen = null;
+          previousAction = null;
+          previousResult = null;
+          backInRow = 0;
+          const restart = 'Restart the app';
+          recentStepDescriptions
+            ..clear()
+            ..add(restart);
+          callbacks.onStep?.call(
+            TestStep(
+              id: 'step_${sessionId}_$stepIndex',
+              sessionId: sessionId,
+              stepNumber: stepIndex,
+              timestampSeconds:
+                  ((DateTime.now().millisecondsSinceEpoch - sessionStartMs) ~/
+                          1000)
+                      .clamp(0, 86400),
+              screenName: screen.title,
+              action: restart,
+              status: 'passed',
+              detail: 'To try buttons that were not tapped yet.',
+            ),
+          );
+          continue;
+        }
         callbacks.onStatusChanged?.call('Completed');
         break;
       }
@@ -417,6 +451,19 @@ class SessionLoop {
         await Future<void>.delayed(stepDelay);
       }
     }
+  }
+
+  /// Backs out of the app, then opens it again. An app that only moves to the
+  /// background on Back keeps its state; a forced restart needs native code.
+  Future<void> _restartApp(String targetPackage) async {
+    for (var i = 0; i < 5; i++) {
+      await nativeBridge.globalAction(RuleBasedExplorer.globalActionBack);
+      await nativeBridge.waitForIdle(timeoutMs: 1000);
+      final raw = await nativeBridge.getScreen();
+      if (raw['packageName'] != targetPackage) break;
+    }
+    await nativeBridge.launchApp(targetPackage);
+    await Future<void>.delayed(const Duration(milliseconds: 900));
   }
 
   Future<String?> _tryCaptureScreenshot() async {
