@@ -43,5 +43,4 @@ abstract final class AppRoutes {
   static const String testConfiguration = '/test-configuration';
   static const String aiTestPlanPreview = '/ai-test-plan-preview';
   static const String liveMonitoring = '/live-monitoring';
-  static const String reportPreview = '/report-preview';
 }

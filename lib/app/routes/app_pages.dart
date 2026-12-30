@@ -17,7 +17,6 @@ import '../../features/live_monitoring/views/live_monitoring_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/permissions/permissions_guided_screens.dart';
 import '../../features/permissions/permissions_setup_screen.dart';
-import '../../features/reports/views/report_preview_screen.dart';
 import '../../features/settings/edge_states_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/splash/splash_screen.dart';
@@ -178,10 +177,6 @@ abstract final class AppPages {
     GetPage<dynamic>(
       name: AppRoutes.liveMonitoring,
       page: () => const LiveMonitoringScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.reportPreview,
-      page: () => const ReportPreviewScreen(),
     ),
   ];
 }

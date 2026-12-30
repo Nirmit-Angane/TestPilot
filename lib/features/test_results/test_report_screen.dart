@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:printing/printing.dart';
 
 import '../../app/routes/app_routes.dart';
+import '../../core/models/qa_models.dart';
 import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -11,113 +13,76 @@ import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
+import '../reports/services/report_generator.dart';
 
 /// 39._test_report and 49._export_report_sheet.
 class TestReportScreen extends StatelessWidget {
   const TestReportScreen({super.key});
 
-  /// 49._export_report_sheet — Modal sheet to export HTML or PDF report.
-  Future<void> _showExportSheet(BuildContext context) {
-    var format = 'html';
-    var scope = 'whole';
-    var includeScreenshots = true;
+  /// 49._export_report_sheet — Save the report as Markdown or share a PDF.
+  Future<void> _showExportSheet(BuildContext context, TestSession session) {
+    Future<void> attempt(Future<void> Function() action) async {
+      try {
+        await action();
+      } catch (_) {
+        Get.snackbar(
+          'Export failed',
+          'The report could not be exported. Try again.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    }
 
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (BuildContext ctx) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setSheetState) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.margin,
-                  AppSpacing.lg,
-                  AppSpacing.margin,
-                  AppSpacing.xl,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('Export report', style: AppTypography.titleMd),
-                    const SizedBox(height: AppSpacing.md),
-                    RadioGroup<String>(
-                      groupValue: format,
-                      onChanged: (String? v) {
-                        if (v != null) setSheetState(() => format = v);
-                      },
-                      child: Column(
-                        children: <Widget>[
-                          RadioListTile<String>(
-                            value: 'html',
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Web page (HTML)'),
-                            subtitle: const Text('Opens in any browser'),
-                          ),
-                          RadioListTile<String>(
-                            value: 'pdf',
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('PDF'),
-                            subtitle: const Text('Good for clients'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(),
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: ChoiceChip(
-                            label: const Text('Whole report'),
-                            selected: scope == 'whole',
-                            onSelected: (_) =>
-                                setSheetState(() => scope = 'whole'),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: ChoiceChip(
-                            label: const Text('Selected bugs (2)'),
-                            selected: scope == 'selected',
-                            onSelected: (_) =>
-                                setSheetState(() => scope = 'selected'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SwitchListTile(
-                      value: includeScreenshots,
-                      onChanged: (bool v) =>
-                          setSheetState(() => includeScreenshots = v),
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Include screenshots'),
-                    ),
-                    const TpPrivacyNote(
-                      message:
-                          'Your test email and password are hidden in the report text. Screenshots and videos can still show them.',
-                      backgroundColor: AppColors.surface2,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    TpPrimaryButton(
-                      label: 'Export and share',
-                      onPressed: () {
-                        Navigator.of(ctx).pop();
-                        Get.snackbar(
-                          'Report exported',
-                          'Generated ${format.toUpperCase()} report locally.',
-                          snackPosition: SnackPosition.BOTTOM,
-                        );
-                      },
-                    ),
-                  ],
-                ),
+      builder: (BuildContext ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.margin,
+            AppSpacing.lg,
+            AppSpacing.margin,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('Export report', style: AppTypography.titleMd),
+              const SizedBox(height: AppSpacing.md),
+              const TpPrivacyNote(
+                message:
+                    'Your test email and password are hidden in the report text. Screenshots and videos can still show them.',
+                backgroundColor: AppColors.surface2,
               ),
-            );
-          },
-        );
-      },
+              const SizedBox(height: AppSpacing.lg),
+              TpPrimaryButton(
+                label: 'Share PDF',
+                icon: Icons.ios_share,
+                onPressed: () => attempt(() async {
+                  await Printing.sharePdf(
+                    bytes: await ReportGenerator.generatePdf(session),
+                    filename: 'testpilot-report-${session.id}.pdf',
+                  );
+                }),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TpSecondaryButton(
+                label: 'Save .md',
+                icon: Icons.save_alt,
+                onPressed: () => attempt(() async {
+                  await ReportGenerator.saveMarkdownFile(session);
+                  Get.snackbar(
+                    'Saved',
+                    'Saved as ${ReportGenerator.markdownFileName} inside TestPilot.',
+                    snackPosition: SnackPosition.BOTTOM,
+                  );
+                }),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -148,7 +113,12 @@ class TestReportScreen extends StatelessWidget {
                   child: TpSecondaryButton(
                     label: 'Export',
                     icon: Icons.ios_share,
-                    onPressed: () => _showExportSheet(context),
+                    onPressed: state.sessionForRun(run.id) == null
+                        ? null
+                        : () => _showExportSheet(
+                            context,
+                            state.sessionForRun(run.id)!,
+                          ),
                   ),
                 ),
               ],
@@ -208,7 +178,7 @@ class TestReportScreen extends StatelessWidget {
                     _BugsTab(run: run, state: state),
                     _StepsTab(run: run),
                     _PossibleTab(run: run),
-                    _ScreensTab(run: run, state: state),
+                    _ScreensTab(run: run),
                     _PerformanceTab(run: run),
                   ],
                 ),
@@ -387,14 +357,12 @@ class _StepsTab extends StatelessWidget {
 }
 
 class _ScreensTab extends StatelessWidget {
-  const _ScreensTab({required this.run, required this.state});
+  const _ScreensTab({required this.run});
 
   final TestRunRecord run;
-  final TestPilotStateService state;
 
   @override
   Widget build(BuildContext context) {
-    final fullSession = state.sessionForRun(run.id);
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.margin),
       child: Column(
@@ -413,16 +381,6 @@ class _ScreensTab extends StatelessWidget {
                   'Goal: ${run.goal}',
                   style: AppTypography.bodyMd,
                 ),
-                if (fullSession != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.md),
-                  TpPrimaryButton(
-                    label: 'Open full Markdown / PDF report',
-                    onPressed: () => Get.toNamed<void>(
-                      AppRoutes.reportPreview,
-                      arguments: fullSession,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

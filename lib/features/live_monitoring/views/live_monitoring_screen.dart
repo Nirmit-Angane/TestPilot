@@ -89,6 +89,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
         child: Obx(() {
           final running = _exec.isRunning.value;
           final paused = _exec.isPaused.value;
+          final app = Get.find<TestPilotStateService>();
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -118,10 +119,17 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                 TpPrimaryButton(
                   label: 'View & export QA report',
                   icon: Icons.description_outlined,
+                  // Only once this run is saved, so no other report opens.
                   onPressed:
-                      _exec.realActions.value == 0 && _exec.bugs.isEmpty
+                      (_exec.realActions.value == 0 && _exec.bugs.isEmpty) ||
+                          !app.testRuns.any(
+                            (run) => run.id == _exec.sessionId.value,
+                          )
                       ? null
-                      : () => Get.toNamed<void>(AppRoutes.reportPreview),
+                      : () {
+                          app.selectedRunId.value = _exec.sessionId.value;
+                          Get.toNamed<void>(AppRoutes.testReport);
+                        },
                 ),
             ],
           );
