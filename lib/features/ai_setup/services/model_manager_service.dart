@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show IntPtr, sizeOf;
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:path_provider/path_provider.dart';
@@ -87,6 +89,10 @@ class ModelManagerService extends GetxService {
       "This phone can't run the on-device AI. TestPilot will use its built-in rules instead.";
 
   final RxBool isUnsupportedDevice = false.obs;
+
+  /// True in the 32-bit APK, even when it runs on a 64-bit phone.
+  @visibleForTesting
+  static bool is32BitApp = sizeOf<IntPtr>() == 4;
   final RxBool isChecking = false.obs;
   final RxBool isFetchingManifest = false.obs;
   final RxBool isDownloading = false.obs;
@@ -290,9 +296,10 @@ class ModelManagerService extends GetxService {
     } catch (_) {
       // Unknown device: do not block.
     }
-    isUnsupportedDevice.value = abis.isNotEmpty &&
-        !abis.contains('arm64-v8a') &&
-        !abis.contains('x86_64');
+    isUnsupportedDevice.value = is32BitApp ||
+        (abis.isNotEmpty &&
+            !abis.contains('arm64-v8a') &&
+            !abis.contains('x86_64'));
     return !isUnsupportedDevice.value;
   }
 

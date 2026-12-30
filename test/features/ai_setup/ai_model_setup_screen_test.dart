@@ -248,6 +248,14 @@ void main() {
     });
   }
 
+  test('the 32-bit APK is unsupported even on a 64-bit phone', () async {
+    ModelManagerService.is32BitApp = true;
+    addTearDown(() => ModelManagerService.is32BitApp = false);
+    final manager = ModelManagerService();
+    expect(await manager.checkDeviceSupport(), isFalse);
+    expect(await manager.downloadManifestModel(), isFalse);
+  });
+
   testWidgets('C.5 shows Model ready when adb-staged model exists with matching sizeBytes',
       (WidgetTester tester) async {
     mockDeviceFreeBytes(8 * 1024 * 1024 * 1024);
