@@ -59,7 +59,7 @@ Future<void> showFileOnGithubSheet(BuildContext context, {BugFinding? bug}) {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      'Video clip, reproduction steps, and crash log are attached to the issue.',
+                      'Video clip and reproduction steps are attached to the issue.',
                       textAlign: TextAlign.center,
                       style: AppTypography.bodyMd,
                     ),

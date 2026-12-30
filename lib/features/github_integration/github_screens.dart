@@ -65,7 +65,7 @@ class _ConnectGithubScreenState extends State<ConnectGithubScreen> {
           Text('Send bugs to GitHub', style: AppTypography.titleLg),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'TestPilot files issues with the video, steps and crash log. Nothing is sent unless you tap File on GitHub.',
+            'TestPilot files issues with the video and steps. Nothing is sent unless you tap File on GitHub.',
             style: AppTypography.bodyMd,
           ),
           const SizedBox(height: AppSpacing.lg),

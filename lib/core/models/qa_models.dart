@@ -345,7 +345,7 @@ class BugReport {
       };
 }
 
-/// Captured evidence artifact (screenshot, video clip timestamp, or crash log).
+/// Captured evidence artifact (screenshot or video clip).
 class TestEvidence {
   const TestEvidence({
     required this.id,

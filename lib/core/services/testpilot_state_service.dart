@@ -39,7 +39,6 @@ class TestPilotStateService extends GetxService {
   final RxBool screenRecordAllowed = false.obs;
   final RxBool notificationsAllowed = false.obs;
   final RxBool unrestrictedBattery = false.obs;
-  final RxBool crashLogsGranted = false.obs;
 
   int get neededPermissionsDoneCount =>
       (accessibilityEnabled.value ? 1 : 0) +
@@ -320,7 +319,6 @@ class TestPilotStateService extends GetxService {
         expected: b.expectedResult,
         actual: b.actualResult,
         aiHypothesis: b.verificationStatus,
-        crashLog: b.actualResult,
         videoClipName: session.evidence
                 .firstWhereOrNull((TestEvidence e) =>
                     e.bugId == b.id && e.kind == 'video')

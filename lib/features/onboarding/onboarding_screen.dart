@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       glowColor: Color(0x29FF5A4E), // rgba(255,90,78,.16)
       title: 'Bugs come with proof',
       body:
-          'Every bug includes a video clip, exact steps to reproduce, the crash log, and device details.',
+          'Every bug includes a video clip, exact steps to reproduce, and device details.',
       ctaLabel: 'Next',
       showSkip: true,
     ),
@@ -140,7 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           art: OnboardingSlideTwoArt(),
                           title: 'Bugs come with proof',
                           body:
-                              'Every bug includes a video clip, exact steps to reproduce, the crash log, and device details.',
+                              'Every bug includes a video clip, exact steps to reproduce, and device details.',
                         ),
                         _OnboardingSlidePage(
                           art: OnboardingSlideThreeArt(),

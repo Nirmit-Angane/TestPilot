@@ -103,7 +103,7 @@ void main() {
       expect(find.text('bug_23_crash.mp4'), findsOneWidget);
       expect(find.text('Video clip'), findsOneWidget);
       expect(find.text('Steps to reproduce'), findsOneWidget);
-      expect(find.text('Crash log'), findsOneWidget);
+      expect(find.text('Crash log'), findsNothing);
       expect(find.text('Device details'), findsOneWidget);
       expect(find.text('Bugs come with proof'), findsOneWidget);
 

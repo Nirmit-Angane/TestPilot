@@ -5,8 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'onboarding_theme.dart';
 
 /// 03._onboarding_slide_2 — Forensic crash dossier card with hazard stripe,
-/// looping 13s crash-flash video scrubber, recessed stack trace, and
-/// staggered evidence checklist.
+/// looping 13s crash-flash video scrubber and staggered evidence checklist.
 class OnboardingSlideTwoArt extends StatefulWidget {
   const OnboardingSlideTwoArt({super.key});
 
@@ -208,50 +207,6 @@ class _OnboardingSlideTwoArtState extends State<OnboardingSlideTwoArt>
                                         },
                                       ),
                                       const SizedBox(height: 10),
-                                      Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 8,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: OnboardingTokens.s0,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: OnboardingTokens.hairline,
-                                          ),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: <Widget>[
-                                            Text(
-                                              'IllegalArgumentException: length 70 > max 64',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.jetBrainsMono(
-                                                fontSize: 10,
-                                                height: 15 / 10,
-                                                fontWeight: FontWeight.w600,
-                                                color:
-                                                    OnboardingTokens.critText,
-                                              ),
-                                            ),
-                                            Text(
-                                              'at com.buggyshop.auth.ProfileForm.submit(ProfileForm.kt:142)',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.jetBrainsMono(
-                                                fontSize: 10,
-                                                height: 15 / 10,
-                                                color: OnboardingTokens.tt,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
                                       _EvidenceRow(
                                         label: 'Video clip',
                                         meta: '13 s',
@@ -265,13 +220,6 @@ class _OnboardingSlideTwoArtState extends State<OnboardingSlideTwoArt>
                                         showTopDivider: true,
                                         rowProgress: _interval(500, 880).value,
                                         iconScale: _interval(670, 950).value,
-                                      ),
-                                      _EvidenceRow(
-                                        label: 'Crash log',
-                                        meta: 'stack trace',
-                                        showTopDivider: true,
-                                        rowProgress: _interval(650, 1030).value,
-                                        iconScale: _interval(820, 1100).value,
                                       ),
                                       _EvidenceRow(
                                         label: 'Device details',

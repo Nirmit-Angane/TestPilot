@@ -118,7 +118,6 @@ class BugFinding {
     required this.expected,
     required this.actual,
     required this.aiHypothesis,
-    required this.crashLog,
     required this.videoClipName,
     required this.videoDuration,
     required this.deviceName,
@@ -142,7 +141,6 @@ class BugFinding {
   final String expected;
   final String actual;
   final String aiHypothesis;
-  final String crashLog;
   final String videoClipName;
   final String videoDuration;
   final String deviceName;
@@ -171,7 +169,6 @@ class BugFinding {
       expected: expected,
       actual: actual,
       aiHypothesis: aiHypothesis,
-      crashLog: crashLog,
       videoClipName: videoClipName,
       videoDuration: videoDuration,
       deviceName: deviceName,

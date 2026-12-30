@@ -274,43 +274,6 @@ class BugDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             TpCard(
-              color: AppColors.surface0,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Text('Crash log (optional)', style: AppTypography.titleSm),
-                      IconButton(
-                        onPressed: () {
-                          final logText = bug.crashLog.trim().isNotEmpty
-                              ? bug.crashLog
-                              : 'Stack trace: available when READ_LOGS is granted via adb';
-                          Clipboard.setData(
-                            ClipboardData(text: logText),
-                          );
-                          Get.snackbar(
-                            'Copied',
-                            'Crash log copied.',
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                        },
-                        icon: const Icon(Icons.content_copy, size: 18),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    bug.crashLog.trim().isNotEmpty
-                        ? bug.crashLog
-                        : 'Stack trace: available when READ_LOGS is granted (adb shell pm grant com.smoothoperator.testpilot android.permission.READ_LOGS)',
-                    style: AppTypography.monoSm,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TpCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
