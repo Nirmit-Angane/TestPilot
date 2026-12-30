@@ -43,6 +43,7 @@ class TestExecutionController extends GetxController {
   final RxInt failedTestCases = 0.obs;
   final RxInt discoveredBugs = 0.obs;
   final RxInt elapsedSeconds = 0.obs;
+  final RxnString endReason = RxnString();
   final RxnString errorMessage = RxnString();
   final RxnString recordedVideoPath = RxnString();
 
@@ -312,6 +313,7 @@ class TestExecutionController extends GetxController {
           onStatusChanged: (String status) {
             sessionStatus.value = status;
           },
+          onFinished: (String reason) => endReason.value = reason,
         ),
       );
       if (isRunning.value) {
@@ -354,7 +356,7 @@ class TestExecutionController extends GetxController {
           );
         }
         await aiService.dispose();
-        await _persistSessionSnapshot('completed');
+        await _persistSessionSnapshot(endReason.value ?? 'completed');
       }
     } on NativeBridgeException catch (e) {
       isRunning.value = false;
@@ -645,6 +647,7 @@ class TestExecutionController extends GetxController {
     discoveredBugs.value = 0;
     elapsedSeconds.value = 0;
     errorMessage.value = null;
+    endReason.value = null;
     recordedVideoPath.value = null;
     timelineSteps.clear();
     bugs.clear();

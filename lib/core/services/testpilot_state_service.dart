@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/models/app_models.dart';
 import '../../shared/widgets/tp_badges.dart';
+import '../../engine/session_loop.dart';
 import '../database/testpilot_database.dart';
 import '../models/qa_models.dart';
 import 'native_bridge_service.dart';
@@ -345,7 +346,11 @@ class TestPilotStateService extends GetxService {
       );
     }).toList();
 
-    final statusLabel = switch (session.status.toLowerCase()) {
+    final endReason =
+        session.status == endNothingNew || session.status == endStepLimit
+        ? session.status
+        : null;
+    final statusLabel = endReason != null ? 'Completed' : switch (session.status.toLowerCase()) {
       'completed' => 'Completed',
       'stopped' => 'Stopped',
       'failed' => 'Failed',
@@ -383,6 +388,7 @@ class TestPilotStateService extends GetxService {
               ? 'Test run ended with an error.'
               : null),
       statusLabel: statusLabel,
+      endReason: endReason,
     );
   }
 
@@ -475,6 +481,7 @@ class TestPilotStateService extends GetxService {
       steps: run.steps,
       blockedMessage: run.blockedMessage,
       statusLabel: run.statusLabel,
+      endReason: run.endReason,
     );
   }
 
@@ -505,6 +512,7 @@ class TestPilotStateService extends GetxService {
       steps: run.steps,
       blockedMessage: run.blockedMessage,
       statusLabel: run.statusLabel,
+      endReason: run.endReason,
     );
   }
 
@@ -538,6 +546,7 @@ class TestPilotStateService extends GetxService {
         steps: run.steps,
         blockedMessage: run.blockedMessage,
         statusLabel: run.statusLabel,
+        endReason: run.endReason,
       );
     }
     return issueNum;

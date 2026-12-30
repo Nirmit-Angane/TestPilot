@@ -241,6 +241,7 @@ class TestRunRecord {
     required this.steps,
     this.blockedMessage,
     this.statusLabel = 'Completed',
+    this.endReason,
   });
 
   final String id;
@@ -258,6 +259,9 @@ class TestRunRecord {
   final List<TestStepRecord> steps;
   final String? blockedMessage;
   final String statusLabel;
+
+  /// Why the test ended by itself, when it did.
+  final String? endReason;
 
   int get bugCount => bugs.length;
   bool get hasCritical =>

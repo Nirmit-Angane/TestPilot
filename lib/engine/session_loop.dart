@@ -13,6 +13,10 @@ import 'perception/perception.dart';
 import 'perception/screen_model.dart';
 import 'safety/credential_masker.dart';
 
+/// Why a test ended by itself. Saved as the session status.
+const String endNothingNew = 'Finished: nothing new to test';
+const String endStepLimit = 'Stopped at the step limit';
+
 /// Callbacks emitted by [SessionLoop] as each real step executes.
 class SessionLoopCallbacks {
   const SessionLoopCallbacks({
@@ -21,6 +25,7 @@ class SessionLoopCallbacks {
     this.onA11yIssue,
     this.onScreenChanged,
     this.onStatusChanged,
+    this.onFinished,
   });
 
   final void Function(TestStep step)? onStep;
@@ -28,6 +33,9 @@ class SessionLoopCallbacks {
   final void Function(String issue)? onA11yIssue;
   final void Function(String screenTitle)? onScreenChanged;
   final void Function(String status)? onStatusChanged;
+
+  /// [endNothingNew] or [endStepLimit]. Not called when the user stops.
+  final void Function(String reason)? onFinished;
 }
 
 /// Pure-Dart autonomous testing loop:
@@ -97,6 +105,7 @@ class SessionLoop {
     final recentStepDescriptions = <String>[];
     var backInRow = 0;
     int? untappedAtRestart;
+    var ranOutOfThings = false;
 
     for (var stepIndex = 1; stepIndex <= maxSteps; stepIndex++) {
       if (_stopped) {
@@ -348,6 +357,7 @@ class SessionLoop {
           continue;
         }
         callbacks.onStatusChanged?.call('Completed');
+        ranOutOfThings = true;
         break;
       }
 
@@ -466,6 +476,9 @@ class SessionLoop {
       if (stepDelay > Duration.zero) {
         await Future<void>.delayed(stepDelay);
       }
+    }
+    if (!_stopped) {
+      callbacks.onFinished?.call(ranOutOfThings ? endNothingNew : endStepLimit);
     }
   }
 

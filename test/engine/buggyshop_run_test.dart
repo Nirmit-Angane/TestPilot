@@ -81,6 +81,26 @@ void main() {
     expect(steps.every((s) => s.stepNumber <= 8), isTrue);
   });
 
+  test('NEW-03: says whether it ran out of things or hit the limit', () async {
+    Future<String?> reason(int maxSteps) async {
+      FakeBuggyShop().install();
+      String? ended;
+      await SessionLoop(
+        nativeBridge: NativeBridgeService(),
+        stepDelay: Duration.zero,
+      ).run(
+        sessionId: 's',
+        targetPackage: FakeBuggyShop.package,
+        maxSteps: maxSteps,
+        callbacks: SessionLoopCallbacks(onFinished: (r) => ended = r),
+      );
+      return ended;
+    }
+
+    expect(await reason(5), endStepLimit);
+    expect(await reason(150), endNothingNew);
+  });
+
   test('LOGIC-001: no long value when edge cases are off', () async {
     final shop = FakeBuggyShop();
     final steps = await _run(shop, const InputFactory(includeEdgeCases: false));

@@ -166,6 +166,8 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                     'Session: ${_exec.sessionId.value}',
                     style: AppTypography.monoSm,
                   ),
+                  if (_exec.endReason.value != null)
+                    Text(_exec.endReason.value!, style: AppTypography.bodyMd),
                   const SizedBox(height: AppSpacing.md),
                   Wrap(
                     spacing: AppSpacing.sm,

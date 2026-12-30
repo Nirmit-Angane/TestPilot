@@ -174,6 +174,8 @@ class TestReportScreen extends StatelessWidget {
                   spacing: AppSpacing.md,
                   runSpacing: AppSpacing.xs,
                   children: <Widget>[
+                    if (run.endReason != null)
+                      Text(run.endReason!, style: AppTypography.labelMd),
                     Text('${run.bugCount} bugs', style: AppTypography.labelMd),
                     Text(
                       '${run.stepsCompleted} steps',
