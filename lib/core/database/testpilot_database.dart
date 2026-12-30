@@ -218,9 +218,9 @@ class TestPilotDatabase {
 
   Future<void> upsertApp(ApkMetadata app) async {
     final db = await database;
-    await db.insert(
-      'apps',
-      <String, Object?>{
+    // Never REPLACE here: it deletes the old row, and every saved test of the
+    // app goes with it (ON DELETE CASCADE).
+    final row = <String, Object?>{
         'package_name': app.packageName,
         'app_name': app.appName,
         'version_name': app.versionName,
@@ -230,9 +230,14 @@ class TestPilotDatabase {
         'file_size_bytes': app.fileSizeBytes,
         'is_installed': app.isInstalled ? 1 : 0,
         'updated_at': DateTime.now().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
+    };
+    final updated = await db.update(
+      'apps',
+      row,
+      where: 'package_name = ?',
+      whereArgs: <Object?>[app.packageName],
     );
+    if (updated == 0) await db.insert('apps', row);
   }
 
   Future<void> saveSession(TestSession session) async {
