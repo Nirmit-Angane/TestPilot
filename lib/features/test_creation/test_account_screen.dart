@@ -12,7 +12,7 @@ import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_inputs.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 
-/// 24._test_account — Configure encrypted on-device test account credentials.
+/// 24._test_account — Test account kept in memory only.
 class TestAccountScreen extends StatefulWidget {
   const TestAccountScreen({super.key});
 
@@ -81,7 +81,7 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
         children: <Widget>[
           const TpPrivacyNote(
             message:
-                'Use a test account, not your personal one. TestPilot does not upload it, and hides it in report text. Screenshots and videos can still show it.',
+                'Use a test account, not your personal one. It is kept only while TestPilot is open, is never uploaded, and is hidden in report text. Screenshots and videos can still show it.',
           ),
           const SizedBox(height: AppSpacing.lg),
           TpTextField(
