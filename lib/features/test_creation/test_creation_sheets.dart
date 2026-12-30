@@ -25,9 +25,10 @@ Future<void> showReadyToStartSheet(BuildContext context) async {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (BuildContext ctx) {
       return SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.margin,
             AppSpacing.lg,
@@ -187,9 +188,11 @@ class _ReadyCheckItem extends StatelessWidget {
         children: <Widget>[
           Icon(icon, size: 18, color: color),
           const SizedBox(width: AppSpacing.sm),
-          Text(
-            label,
-            style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary),
+            ),
           ),
         ],
       ),

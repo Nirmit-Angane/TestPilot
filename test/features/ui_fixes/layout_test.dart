@@ -14,6 +14,7 @@ import 'package:testpilot/features/ai_setup/services/model_manager_service.dart'
 import 'package:testpilot/features/history/history_screen.dart';
 import 'package:testpilot/features/home/views/home_view.dart';
 import 'package:testpilot/features/reports/services/report_generator.dart';
+import 'package:testpilot/features/test_creation/test_creation_sheets.dart';
 import 'package:testpilot/features/test_results/test_report_screen.dart';
 import 'package:testpilot/core/theme/app_colors.dart';
 import 'package:testpilot/core/theme/app_theme.dart';
@@ -227,6 +228,32 @@ void main() {
     expect(report, contains('| Screens Visited | ${run.screensFound} |'));
     expect(report, isNot(contains('APK Size')));
     expect(report, isNot(contains('Suspected')));
+  });
+
+  testWidgets('UI-102: the ready sheet scrolls to its button', (tester) async {
+    _smallPhone(tester);
+    _stateWithRun('completed');
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showReadyToStartSheet(context),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Turn on Accessibility'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('UI-101: messages are solid and at the top', (tester) async {
