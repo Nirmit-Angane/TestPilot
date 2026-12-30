@@ -229,7 +229,6 @@ class TestExecutionController extends GetxController {
     final resolvedPass = (stateAcct != null && stateAcct.password.isNotEmpty)
         ? stateAcct.password
         : cfgPass;
-    final tryWrongLogins = stateAcct?.tryWrongLogins ?? false;
     final tryTrickyInputs = appState?.tryTrickyInputs.value ?? true;
 
     final masker = _masker;
@@ -238,12 +237,8 @@ class TestExecutionController extends GetxController {
             testEmail: resolvedUser,
             testPassword: resolvedPass.isEmpty ? null : resolvedPass,
             includeEdgeCases: tryTrickyInputs,
-            includeWrongLogin: tryWrongLogins,
           )
-        : InputFactory(
-            includeEdgeCases: tryTrickyInputs,
-            includeWrongLogin: tryWrongLogins,
-          );
+        : InputFactory(includeEdgeCases: tryTrickyInputs);
 
     final neverTap = appState?.neverTapWords ?? const <String>[];
     final guard = SafetyGuard(

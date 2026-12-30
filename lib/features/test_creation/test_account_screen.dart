@@ -25,7 +25,6 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
   late final TextEditingController _passwordCtrl;
   late final TextEditingController _phonePinCtrl;
   bool _showMoreFields = false;
-  bool _tryWrongLogins = true;
 
   @override
   void initState() {
@@ -34,7 +33,6 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
     _emailCtrl = TextEditingController(text: acct.emailOrUsername);
     _passwordCtrl = TextEditingController(text: acct.password);
     _phonePinCtrl = TextEditingController(text: acct.phoneOrPin);
-    _tryWrongLogins = acct.tryWrongLogins;
   }
 
   @override
@@ -63,7 +61,6 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
                   emailOrUsername: _emailCtrl.text.trim(),
                   password: _passwordCtrl.text,
                   phoneOrPin: _phonePinCtrl.text.trim(),
-                  tryWrongLogins: _tryWrongLogins,
                 );
                 Get.back<void>();
               },
@@ -129,22 +126,6 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
               hintText: '+91 9876543210 / 1234',
             ),
           ],
-          const SizedBox(height: AppSpacing.md),
-          TpCard(
-            child: SwitchListTile(
-              value: _tryWrongLogins,
-              onChanged: (bool v) => setState(() => _tryWrongLogins = v),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'Also try wrong logins',
-                style: AppTypography.labelLg,
-              ),
-              subtitle: Text(
-                'Tests wrong password and empty fields once, then logs in normally.',
-                style: AppTypography.caption,
-              ),
-            ),
-          ),
           const SizedBox(height: AppSpacing.md),
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),

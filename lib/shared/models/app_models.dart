@@ -29,13 +29,11 @@ class TestAccountConfig {
     this.emailOrUsername = '',
     this.password = '',
     this.phoneOrPin = '',
-    this.tryWrongLogins = true,
   });
 
   final String emailOrUsername;
   final String password;
   final String phoneOrPin;
-  final bool tryWrongLogins;
 
   bool get isConfigured => emailOrUsername.trim().isNotEmpty;
 
@@ -43,13 +41,11 @@ class TestAccountConfig {
     String? emailOrUsername,
     String? password,
     String? phoneOrPin,
-    bool? tryWrongLogins,
   }) {
     return TestAccountConfig(
       emailOrUsername: emailOrUsername ?? this.emailOrUsername,
       password: password ?? this.password,
       phoneOrPin: phoneOrPin ?? this.phoneOrPin,
-      tryWrongLogins: tryWrongLogins ?? this.tryWrongLogins,
     );
   }
 }

@@ -290,7 +290,7 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                       style: AppTypography.labelLg,
                     ),
                     subtitle: Text(
-                      'Empty fields, very long text, emoji, wrong formats.',
+                      'Types very long text into fields.',
                       style: AppTypography.caption,
                     ),
                   ),
