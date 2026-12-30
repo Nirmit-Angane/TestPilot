@@ -41,7 +41,6 @@ class TestPilotStateService extends GetxService {
   final RxBool aiModelReady = true.obs;
   final RxBool aiModelDownloading = false.obs;
   final RxDouble aiDownloadProgress = 0.0.obs;
-  final RxBool aiUseWifiOnly = true.obs;
   final RxBool preferCloudAi = false.obs;
   final RxBool visionChecksEnabled = true.obs;
   final RxInt deleteTestsOlderThanDays = 30.obs;

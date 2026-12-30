@@ -440,27 +440,6 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            TpCard(
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.wifi, color: AppColors.textSecondary),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      'Use Wi-Fi for model downloads.',
-                      style: AppTypography.bodyMd.copyWith(
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Switch(
-                    value: state.aiUseWifiOnly.value,
-                    onChanged: (bool v) => state.aiUseWifiOnly.value = v,
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       );
