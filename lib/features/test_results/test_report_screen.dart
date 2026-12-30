@@ -113,7 +113,9 @@ class TestReportScreen extends StatelessWidget {
                   child: TpSecondaryButton(
                     label: 'Export',
                     icon: Icons.ios_share,
-                    onPressed: state.sessionForRun(run.id) == null
+                    // The report text says "completed", so none for a no-run.
+                    onPressed:
+                        run.didNotRun || state.sessionForRun(run.id) == null
                         ? null
                         : () => _showExportSheet(
                             context,
