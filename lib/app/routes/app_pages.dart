@@ -23,7 +23,6 @@ import '../../features/settings/edge_states_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/test_configuration/views/test_configuration_screen.dart';
-import '../../features/test_creation/about_app_screen.dart';
 import '../../features/test_creation/choose_app_screen.dart';
 import '../../features/test_creation/new_test_setup_screen.dart';
 import '../../features/test_creation/test_account_screen.dart';
@@ -104,10 +103,6 @@ abstract final class AppPages {
     GetPage<dynamic>(
       name: AppRoutes.testAccount,
       page: () => const TestAccountScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.aboutApp,
-      page: () => const AboutTheAppScreen(),
     ),
     GetPage<dynamic>(
       name: AppRoutes.liveTest,

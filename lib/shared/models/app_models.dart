@@ -54,35 +54,6 @@ class TestAccountConfig {
   }
 }
 
-/// Developer expectation rule evaluated by TestPilot during a test run.
-class AppExpectation {
-  const AppExpectation({
-    required this.id,
-    required this.text,
-    this.isEnabled = true,
-    this.resultLabel = 'Passed',
-  });
-
-  final String id;
-  final String text;
-  final bool isEnabled;
-  final String resultLabel;
-
-  AppExpectation copyWith({
-    String? id,
-    String? text,
-    bool? isEnabled,
-    String? resultLabel,
-  }) {
-    return AppExpectation(
-      id: id ?? this.id,
-      text: text ?? this.text,
-      isEnabled: isEnabled ?? this.isEnabled,
-      resultLabel: resultLabel ?? this.resultLabel,
-    );
-  }
-}
-
 enum BugStatus { open, fixed, notABug }
 
 enum StepStatus { passed, crash, warning, running }

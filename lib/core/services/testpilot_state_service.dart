@@ -73,8 +73,6 @@ class TestPilotStateService extends GetxService {
   final RxBool tryTrickyInputs = true.obs;
   final RxBool rotationTest = false.obs;
   final Rx<TestAccountConfig> testAccount = const TestAccountConfig().obs;
-  final RxString appDescription = ''.obs;
-  final RxList<AppExpectation> expectations = <AppExpectation>[].obs;
 
   // Live test execution state (21, 28–36)
   final RxBool hasActiveTest = false.obs;

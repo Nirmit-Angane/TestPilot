@@ -185,16 +185,6 @@ class SettingsScreen extends StatelessWidget {
                       style: AppTypography.caption,
                     ),
                   ),
-                  SwitchListTile(
-                    value: state.visionChecksEnabled.value,
-                    onChanged: (bool v) => state.visionChecksEnabled.value = v,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Vision checks', style: AppTypography.bodyLg),
-                    subtitle: Text(
-                      'Checks new screens for visual bugs. Uses more battery.',
-                      style: AppTypography.caption,
-                    ),
-                  ),
                 ],
               ),
             ),

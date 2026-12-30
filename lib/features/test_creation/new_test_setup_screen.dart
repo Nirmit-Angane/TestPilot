@@ -243,32 +243,6 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            TpCard(
-              onTap: () => Get.toNamed<void>(AppRoutes.aboutApp),
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.info_outline, color: AppColors.textSecondary),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'About the app and expectations',
-                          style: AppTypography.labelLg,
-                        ),
-                        Text(
-                          '${state.expectations.length} rules',
-                          style: AppTypography.caption,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-                ],
-              ),
-            ),
             const SizedBox(height: AppSpacing.xl),
             Text('Never tap', style: AppTypography.titleSm),
             const SizedBox(height: AppSpacing.sm),

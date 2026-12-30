@@ -19,7 +19,6 @@ abstract final class AppRoutes {
   static const String chooseApp = '/choose-app';
   static const String newTest = '/new-test';
   static const String testAccount = '/test-account';
-  static const String aboutApp = '/about-the-app';
 
   static const String liveTest = '/live-test';
   static const String otpPause = '/otp-pause';
