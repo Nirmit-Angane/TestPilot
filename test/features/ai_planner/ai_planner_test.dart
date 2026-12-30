@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/engine/safety/credential_masker.dart';
 import 'package:testpilot/core/constants/channel_constants.dart';
 import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
@@ -214,7 +215,7 @@ void main() {
       expect(controller.scenarios.first.source, equals('ai'));
     });
 
-    test('CompositePlannerAIProvider seamlessly switches to cloud backup when on-device is too slow and caches cooldown', () async {
+    test('E: cloud switch off, slow on-device planner never calls the cloud', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       Get.reset();
       Get.testMode = true;
@@ -282,8 +283,7 @@ void main() {
           nativeBridge: bridge,
           planTimeout: const Duration(milliseconds: 50),
         ),
-        cloudFallbackProvider: cloudBackup,
-        cooldown: const Duration(seconds: 30),
+        cloudProvider: cloudBackup,
       );
 
       final controller = AiPlannerController(aiProvider: composite);
@@ -293,22 +293,11 @@ void main() {
       );
 
       expect(onDeviceGenerateCalls, equals(1));
-      expect(cloudBackup.calls, equals(1));
-      expect(controller.usedRuleBasedFallback.value, isFalse);
-      expect(controller.diagnosticNote.value, isNull);
-      expect(controller.scenarios.first.name, equals('Cloud login check'));
-      expect(composite.isCloudCooldownActive, isTrue);
-
-      // Second call uses cloud immediately during cooldown without stalling on slow on-device.
-      await controller.generatePlan(
-        objective: 'Test login again',
-        categories: const <TestCategory>[TestCategory.functional],
-      );
-      expect(onDeviceGenerateCalls, equals(1));
-      expect(cloudBackup.calls, equals(2));
+      expect(cloudBackup.calls, equals(0));
+      expect(controller.usedRuleBasedFallback.value, isTrue);
     });
 
-    test('CompositeActionAdvisor seamlessly switches to cloud backup on lost communication', () async {
+    test('E: cloud switch off, failing on-device advisor never calls the cloud', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       Get.reset();
       Get.testMode = true;
@@ -381,7 +370,7 @@ void main() {
           modelManager: manager,
           nativeBridge: bridge,
         ),
-        fallback: cloudAdvisor,
+        cloud: cloudAdvisor,
       );
 
       final screen = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
@@ -399,10 +388,34 @@ void main() {
         recentSteps: const <String>[],
       );
 
-      expect(action, isNotNull);
-      expect(action!.reason, equals('Cloud GPT fallback tap'));
-      expect(cloudAdvisor.calls, equals(1));
-      expect(advisor.isCloudCooldownActive, isTrue);
+      expect(action, isNull);
+      expect(cloudAdvisor.calls, equals(0));
+    });
+
+    test('E: the cloud provider masks the test account in what it sends', () async {
+      final sent = <String>[];
+      final cloud = GroqAiProvider(
+        apiKeyOverride: 'sk-unit-test',
+        masker: () =>
+            const CredentialMasker(secrets: <String>['Buggy1234']),
+        httpClientFactory: () => _RecordingHttpClient(sent),
+      );
+      final screen = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+        'nodes': <Map<String, Object?>>[],
+      });
+
+      await cloud.generate(
+        systemPrompt: 'system Buggy1234',
+        userPrompt: 'log in with Buggy1234',
+      );
+      await cloud.proposeNextAction(
+        objective: 'use Buggy1234',
+        screen: screen,
+        recentSteps: const <String>['typed Buggy1234'],
+      );
+
+      expect(sent, hasLength(2));
+      expect(sent.join(), isNot(contains('Buggy1234')));
     });
 
     test('preferCloudFirst runs cloud AI before on-device model without invoking local model', () async {
@@ -415,8 +428,8 @@ void main() {
 
       final composite = CompositePlannerAIProvider(
         onDeviceProvider: localProvider,
-        cloudFallbackProvider: cloudProvider,
-        preferCloudFirst: () => true,
+        cloudProvider: cloudProvider,
+        cloudEnabled: () => true,
       );
 
       final result = await ScenarioGenerator(aiProvider: composite).generate(
@@ -447,8 +460,8 @@ void main() {
       );
       final advisor = CompositeActionAdvisor(
         primary: localAdvisor,
-        fallback: cloudAdvisor,
-        preferCloudFirst: () => true,
+        cloud: cloudAdvisor,
+        cloudEnabled: () => true,
       );
       final screen = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
         'packageName': 'com.example.app',
@@ -486,4 +499,37 @@ class _FakeActionAdvisor implements AiActionAdvisor {
     calls += 1;
     return action;
   }
+}
+
+class _RecordingHttpClient implements HttpClient {
+  _RecordingHttpClient(this.sent);
+  final List<String> sent;
+
+  @override
+  Future<HttpClientRequest> postUrl(Uri url) async => _RecordingRequest(sent);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _RecordingRequest implements HttpClientRequest {
+  _RecordingRequest(this.sent);
+  final List<String> sent;
+
+  @override
+  final HttpHeaders headers = _NoHeaders();
+
+  @override
+  void write(Object? object) => sent.add('$object');
+
+  @override
+  Future<HttpClientResponse> close() async => throw const SocketException('offline');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _NoHeaders implements HttpHeaders {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/models/app_models.dart';
 import '../../shared/widgets/tp_badges.dart';
+import '../../engine/safety/credential_masker.dart';
 import '../../engine/session_loop.dart';
 import '../database/testpilot_database.dart';
 import '../models/qa_models.dart';
@@ -117,6 +118,14 @@ class TestPilotStateService extends GetxService {
   final RxMap<String, TestSession> sessionsById = <String, TestSession>{}.obs;
   final RxString selectedRunId = ''.obs;
   final RxString selectedBugId = ''.obs;
+
+  /// Masker for the saved test account.
+  CredentialMasker get credentialMasker => CredentialMasker(
+    secrets: <String>[
+      testAccount.value.password,
+      testAccount.value.phoneOrPin,
+    ],
+  );
 
   @override
   void onInit() {

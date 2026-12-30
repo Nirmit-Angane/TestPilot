@@ -180,8 +180,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     subtitle: Text(
                       state.preferCloudAi.value
-                          ? 'Cloud-based AI (GPT / Groq) runs first — faster on older phones.'
-                          : 'On-device AI runs first, with cloud backup if slow or unavailable.',
+                          ? 'Cloud AI (GPT / Groq) runs first. Screen text and your goal are sent to it.'
+                          : 'Off. TestPilot does not use a cloud AI.',
                       style: AppTypography.caption,
                     ),
                   ),

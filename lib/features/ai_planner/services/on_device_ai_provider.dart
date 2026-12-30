@@ -7,15 +7,13 @@ import '../../../core/services/testpilot_state_service.dart';
 import '../../../engine/explorer/explorer.dart';
 import '../../../engine/perception/screen_model.dart';
 import '../../ai_setup/services/model_manager_service.dart';
-import '../validators/output_validator.dart';
 import 'ai_provider.dart';
 import 'groq_ai_provider.dart';
 
 /// On-device Gemma 4 E2B provider backed by Android `LocalLlmManager` (LiteRT-LM).
 ///
-/// Enforces bounded latency ([planTimeout] / [stepTimeout]) so if the on-device
-/// model loses communication or runs too slow, callers can seamlessly switch
-/// to cloud AI without the user noticing.
+/// Enforces bounded latency ([planTimeout] / [stepTimeout]) so a slow or
+/// silent model cannot hang a test.
 class OnDeviceAiProvider implements AIProvider, AiActionAdvisor {
   OnDeviceAiProvider({
     ModelManagerService? modelManager,
@@ -247,113 +245,54 @@ Rules:
   }
 }
 
-/// Composite [AIProvider] that runs the on-device model first and seamlessly
-/// switches to cloud AI ([cloudFallbackProvider]) whenever the on-device model
-/// loses communication, times out (too slow), or produces invalid JSON.
+/// The user's "cloud AI" switch. Off unless the app state says otherwise.
+bool _cloudSwitchIsOn() =>
+    GetIsRegisteredHelper.isRegistered<TestPilotStateService>() &&
+    GetIsRegisteredHelper.find<TestPilotStateService>().preferCloudAi.value;
+
+/// Composite [AIProvider]: the on-device model, with cloud AI in front of it
+/// only while the user's cloud switch is on. Switch off means no cloud call.
 class CompositePlannerAIProvider implements AIProvider {
   CompositePlannerAIProvider({
     required this.onDeviceProvider,
-    this.cloudFallbackProvider,
-    this.validator = const OutputValidator(),
-    this.cooldown = const Duration(seconds: 60),
-    DateTime Function()? clock,
-    bool Function()? preferCloudFirst,
-  })  : _clock = clock ?? DateTime.now,
-        _preferCloudFirst = preferCloudFirst ?? _defaultPreferCloudFirst;
+    this.cloudProvider,
+    bool Function()? cloudEnabled,
+  }) : _cloudEnabled = cloudEnabled ?? _cloudSwitchIsOn;
 
   final AIProvider onDeviceProvider;
-  final AIProvider? cloudFallbackProvider;
-  final OutputValidator validator;
-  final Duration cooldown;
-  final DateTime Function() _clock;
-  final bool Function() _preferCloudFirst;
-
-  DateTime? _preferCloudUntil;
-
-  static bool _defaultPreferCloudFirst() =>
-      GetIsRegisteredHelper.isRegistered<TestPilotStateService>() &&
-      GetIsRegisteredHelper.find<TestPilotStateService>().preferCloudAi.value;
-
-  bool get isCloudCooldownActive =>
-      _preferCloudUntil != null && _clock().isBefore(_preferCloudUntil!);
+  final AIProvider? cloudProvider;
+  final bool Function() _cloudEnabled;
 
   @override
   Future<AIResponse> generate({
     required String systemPrompt,
     required String userPrompt,
   }) async {
-    if ((_preferCloudFirst() || isCloudCooldownActive) &&
-        cloudFallbackProvider != null) {
-      final fastCloud = await cloudFallbackProvider!.generate(
+    if (cloudProvider != null && _cloudEnabled()) {
+      final cloud = await cloudProvider!.generate(
         systemPrompt: systemPrompt,
         userPrompt: userPrompt,
       );
-      if (fastCloud.isAvailable) {
-        return fastCloud;
-      }
-      _preferCloudUntil = null;
+      if (cloud.isAvailable) return cloud;
     }
-
-    final localRes = await onDeviceProvider.generate(
+    return onDeviceProvider.generate(
       systemPrompt: systemPrompt,
       userPrompt: userPrompt,
     );
-
-    if (localRes.isAvailable) {
-      try {
-        validator.validateJson(localRes.rawText, source: 'ai');
-        return localRes;
-      } on FormatException {
-        // Local output wasn't valid plan JSON; try cloud seamlessly before failing.
-      }
-    }
-
-    if (cloudFallbackProvider != null) {
-      final cloudRes = await cloudFallbackProvider!.generate(
-        systemPrompt: systemPrompt,
-        userPrompt: userPrompt,
-      );
-      if (cloudRes.isAvailable) {
-        final dev = onDeviceProvider;
-        if (dev is OnDeviceAiProvider && dev.lastCallTimedOutOrLostComm) {
-          _preferCloudUntil = _clock().add(cooldown);
-        }
-        return cloudRes;
-      }
-    }
-
-    return localRes;
   }
 }
 
-/// Composite [AiActionAdvisor] that prefers on-device LiteRT-LM and seamlessly
-/// switches to cloud AI ([fallback]) if the on-device model loses communication
-/// or exceeds its latency timeout, keeping the fallback sticky for [cooldown]
-/// so subsequent steps stay responsive without the user noticing any delay.
+/// Composite [AiActionAdvisor] with the same rule for the next test action.
 class CompositeActionAdvisor implements AiActionAdvisor {
   CompositeActionAdvisor({
     required this.primary,
-    this.fallback,
-    this.cooldown = const Duration(seconds: 60),
-    DateTime Function()? clock,
-    bool Function()? preferCloudFirst,
-  })  : _clock = clock ?? DateTime.now,
-        _preferCloudFirst = preferCloudFirst ?? _defaultPreferCloudFirst;
+    this.cloud,
+    bool Function()? cloudEnabled,
+  }) : _cloudEnabled = cloudEnabled ?? _cloudSwitchIsOn;
 
   final AiActionAdvisor primary;
-  final AiActionAdvisor? fallback;
-  final Duration cooldown;
-  final DateTime Function() _clock;
-  final bool Function() _preferCloudFirst;
-
-  DateTime? _preferFallbackUntil;
-
-  static bool _defaultPreferCloudFirst() =>
-      GetIsRegisteredHelper.isRegistered<TestPilotStateService>() &&
-      GetIsRegisteredHelper.find<TestPilotStateService>().preferCloudAi.value;
-
-  bool get isCloudCooldownActive =>
-      _preferFallbackUntil != null && _clock().isBefore(_preferFallbackUntil!);
+  final AiActionAdvisor? cloud;
+  final bool Function() _cloudEnabled;
 
   @override
   Future<ProposedAction?> proposeNextAction({
@@ -362,42 +301,21 @@ class CompositeActionAdvisor implements AiActionAdvisor {
     required List<String> recentSteps,
     String? screenshotPath,
   }) async {
-    if ((_preferCloudFirst() || isCloudCooldownActive) && fallback != null) {
-      final cloudFirst = await fallback!.proposeNextAction(
+    if (cloud != null && _cloudEnabled()) {
+      final action = await cloud!.proposeNextAction(
         objective: objective,
         screen: screen,
         recentSteps: recentSteps,
         screenshotPath: screenshotPath,
       );
-      if (cloudFirst != null) return cloudFirst;
-      _preferFallbackUntil = null;
+      if (action != null) return action;
     }
-
-    final localAction = await primary.proposeNextAction(
+    return primary.proposeNextAction(
       objective: objective,
       screen: screen,
       recentSteps: recentSteps,
       screenshotPath: screenshotPath,
     );
-    if (localAction != null) return localAction;
-
-    if (fallback != null) {
-      final cloudAction = await fallback!.proposeNextAction(
-        objective: objective,
-        screen: screen,
-        recentSteps: recentSteps,
-        screenshotPath: screenshotPath,
-      );
-      if (cloudAction != null) {
-        final dev = primary;
-        if (dev is OnDeviceAiProvider && dev.lastCallTimedOutOrLostComm) {
-          _preferFallbackUntil = _clock().add(cooldown);
-        }
-        return cloudAction;
-      }
-    }
-
-    return null;
   }
 }
 

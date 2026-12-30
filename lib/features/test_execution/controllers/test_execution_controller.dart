@@ -243,13 +243,16 @@ class TestExecutionController extends GetxController {
       await modelManager.refreshStatus();
     }
     final localModelPath = modelManager?.stagedModelPath.value;
-    final groqAdvisor = GroqAiProvider(storageService: storage);
+    final groqAdvisor = GroqAiProvider(
+      storageService: storage,
+      masker: () => masker,
+    );
     final aiAdvisor = CompositeActionAdvisor(
       primary: OnDeviceAiProvider(
         modelManager: modelManager,
         nativeBridge: nativeBridge,
       ),
-      fallback: groqAdvisor,
+      cloud: groqAdvisor,
     );
     final preferCloud = Get.isRegistered<TestPilotStateService>() &&
         Get.find<TestPilotStateService>().preferCloudAi.value;

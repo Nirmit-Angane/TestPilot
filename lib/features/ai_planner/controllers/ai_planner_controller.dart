@@ -18,7 +18,7 @@ class AiPlannerController extends GetxController {
               aiProvider ??
               CompositePlannerAIProvider(
                 onDeviceProvider: OnDeviceAiProvider(),
-                cloudFallbackProvider: GroqAiProvider(
+                cloudProvider: GroqAiProvider(
                   storageService: Get.isRegistered<StorageService>()
                       ? Get.find<StorageService>()
                       : null,

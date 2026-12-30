@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:get/get.dart';
+
 import '../../../core/services/storage_service.dart';
+import '../../../core/services/testpilot_state_service.dart';
 import '../../../engine/explorer/explorer.dart';
 import '../../../engine/perception/screen_model.dart';
 import '../../../engine/safety/credential_masker.dart';
@@ -27,8 +30,10 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
   GroqAiProvider({
     this.storageService,
     this.apiKeyOverride,
+    CredentialMasker Function()? masker,
     HttpClient Function()? httpClientFactory,
-  }) : _httpClientFactory = httpClientFactory ?? HttpClient.new;
+  }) : _masker = masker ?? _savedAccountMasker,
+       _httpClientFactory = httpClientFactory ?? HttpClient.new;
 
   static const String secureStorageKey = 'groq_api_key';
   static const String openaiSecureStorageKey = 'openai_api_key';
@@ -47,6 +52,14 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
 
   final StorageService? storageService;
   final String? apiKeyOverride;
+
+  /// Hides the test account before anything is sent to the cloud.
+  final CredentialMasker Function() _masker;
+
+  static CredentialMasker _savedAccountMasker() =>
+      Get.isRegistered<TestPilotStateService>()
+      ? Get.find<TestPilotStateService>().credentialMasker
+      : const CredentialMasker();
   final HttpClient Function() _httpClientFactory;
 
   String? _cachedTextModel;
@@ -98,7 +111,7 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
       );
     }
 
-    const masker = CredentialMasker();
+    final masker = _masker();
     final safeSystem = masker.mask(systemPrompt);
     final safeUser = masker.mask(userPrompt);
 
@@ -138,7 +151,7 @@ class GroqAiProvider implements AIProvider, AiActionAdvisor {
     final apiKey = await resolveApiKey();
     if (apiKey == null) return null;
 
-    const masker = CredentialMasker();
+    final masker = _masker();
     final safeObjective = masker.mask(objective);
     final safeTitle = masker.mask(screen.title);
     final safeSteps = masker.maskAll(recentSteps);

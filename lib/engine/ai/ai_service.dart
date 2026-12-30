@@ -192,8 +192,8 @@ class CompositeAiService implements AiService {
     final cloudProvider = advisor is GroqAiProvider
         ? advisor as GroqAiProvider
         : (advisor is CompositeActionAdvisor &&
-                (advisor as CompositeActionAdvisor).fallback is GroqAiProvider
-            ? (advisor as CompositeActionAdvisor).fallback as GroqAiProvider
+                (advisor as CompositeActionAdvisor).cloud is GroqAiProvider
+            ? (advisor as CompositeActionAdvisor).cloud as GroqAiProvider
             : null);
 
     if (preferCloudFirst && cloudProvider != null) {
@@ -219,19 +219,6 @@ class CompositeAiService implements AiService {
         lastLatencyMs: _lastLatencyMs,
         failureCount: _metrics.failedCalls,
       );
-    }
-    if (cloudProvider != null) {
-      final key = await cloudProvider.resolveApiKey();
-      if (key != null && key.isNotEmpty) {
-        return AiHealthStatus(
-          isReady: true,
-          backendLabel: 'Cloud backup (${key.startsWith('sk-') ? 'OpenAI GPT' : 'Groq'})',
-          modelName: key.startsWith('sk-') ? 'gpt-4o-mini' : 'qwen/qwen3.8-27b',
-          promptVersion: AiService.currentPromptVersion,
-          lastLatencyMs: _lastLatencyMs,
-          failureCount: _metrics.failedCalls,
-        );
-      }
     }
     return AiHealthStatus(
       isReady: false,
