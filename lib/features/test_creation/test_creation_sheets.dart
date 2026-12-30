@@ -198,6 +198,7 @@ Future<void> showReadyToStartSheet(BuildContext context) {
                             nativeBridge: Get.find<NativeBridgeService>(),
                             database: TestPilotDatabase(),
                           ),
+                          permanent: true,
                         );
                   final depth = TestDepth.values.firstWhere(
                     (TestDepth d) => d.maxSteps == state.stepBudget.value,

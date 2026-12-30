@@ -23,6 +23,9 @@ import '../../test_execution/controllers/test_execution_controller.dart';
 class LiveMonitoringScreen extends StatefulWidget {
   const LiveMonitoringScreen({super.key});
 
+  /// Route argument: start a run even if an older one is still loaded.
+  static const String startNewRun = 'start';
+
   @override
   State<LiveMonitoringScreen> createState() => _LiveMonitoringScreenState();
 }
@@ -39,11 +42,15 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
           nativeBridge: Get.find<NativeBridgeService>(),
           database: TestPilotDatabase(),
         ),
+        // Must outlive this screen: closing it would stop the run.
+        permanent: true,
       );
     }
     _exec = Get.find<TestExecutionController>();
 
-    if (!_exec.isRunning.value && _exec.sessionId.value.isEmpty) {
+    if (!_exec.isBusy &&
+        (_exec.sessionId.value.isEmpty ||
+            Get.arguments == LiveMonitoringScreen.startNewRun)) {
       final apk = Get.isRegistered<ApkManagerController>()
           ? Get.find<ApkManagerController>().selectedApk.value
           : null;

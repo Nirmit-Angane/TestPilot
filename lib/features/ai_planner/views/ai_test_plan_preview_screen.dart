@@ -13,6 +13,7 @@ import '../../../shared/widgets/tp_inputs.dart';
 import '../../../shared/widgets/tp_scaffold.dart';
 import '../../test_configuration/controllers/test_configuration_controller.dart';
 import '../controllers/ai_planner_controller.dart';
+import '../../live_monitoring/views/live_monitoring_screen.dart';
 
 /// Module C — Editable & reviewable AI / rule-based Test Plan Preview screen.
 class AiTestPlanPreviewScreen extends StatefulWidget {
@@ -110,7 +111,10 @@ class _AiTestPlanPreviewScreenState extends State<AiTestPlanPreviewScreen> {
             icon: Icons.play_arrow_rounded,
             onPressed: _planner.scenarios.isEmpty
                 ? null
-                : () => Get.toNamed<void>(AppRoutes.liveMonitoring),
+                : () => Get.toNamed<void>(
+                    AppRoutes.liveMonitoring,
+                    arguments: LiveMonitoringScreen.startNewRun,
+                  ),
           ),
         ),
       ),
