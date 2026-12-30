@@ -220,7 +220,8 @@ class TestPilotAccessibilityService : AccessibilityService() {
         val roots = ArrayList<AccessibilityNodeInfo>()
         var imeVisible = false
         var imeTop: Int? = null
-        var currentPkg = targetPackage ?: ""
+        // Never assume the target: after a crash it would look like a blank app.
+        var currentPkg = ""
 
         val currentWindows = windows
         if (currentWindows != null && currentWindows.isNotEmpty()) {
@@ -261,8 +262,9 @@ class TestPilotAccessibilityService : AccessibilityService() {
         if (roots.isEmpty()) {
             rootInActiveWindow?.let { root ->
                 val rootPkg = root.packageName?.toString() ?: ""
-                if (rootPkg != packageName) {
-                    if (currentPkg.isBlank()) currentPkg = rootPkg
+                // The shade or volume panel on top is not the app going away.
+                if (rootPkg != packageName && rootPkg != "com.android.systemui") {
+                    currentPkg = rootPkg
                     roots.add(root)
                 }
             }

@@ -142,7 +142,8 @@ class SessionLoop {
       for (var i = 0;
           i < 5 &&
               screen.traits.isBlank &&
-              screen.packageName == targetPackage &&
+              (screen.packageName == targetPackage ||
+                  screen.packageName.isEmpty) &&
               previousAction != null &&
               previousAction.actionType != ExplorerActionType.global;
           i++) {
