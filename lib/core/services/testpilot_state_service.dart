@@ -367,7 +367,7 @@ class TestPilotStateService extends GetxService {
       );
     }).toList();
 
-    final mappedSteps = session.steps.reversed.map((TestStep st) {
+    final mappedSteps = session.steps.map((TestStep st) {
       final m = (st.timestampSeconds ~/ 60).toString().padLeft(2, '0');
       final s = (st.timestampSeconds % 60).toString().padLeft(2, '0');
       final status = switch (st.status.toLowerCase()) {

@@ -337,7 +337,9 @@ class TestExecutionController extends GetxController {
           onScreenChanged: (String screenTitle) {
             currentScreen.value = screenTitle;
           },
-          onStep: (TestStep step) {
+          onStep: (TestStep raw) {
+            // The loop counts from its own start; use the clock on screen.
+            final step = _atClock(raw, elapsedSeconds.value);
             currentAction.value = step.action;
             completedSteps.value += 1;
             // 'warning' is a blocked action or an AI error: nothing was done.
@@ -679,6 +681,19 @@ class TestExecutionController extends GetxController {
     });
   }
 
+  TestStep _atClock(TestStep s, int seconds, {String? id, int? number}) =>
+      TestStep(
+        id: id ?? s.id,
+        sessionId: s.sessionId,
+        stepNumber: number ?? s.stepNumber,
+        action: s.action,
+        screenName: s.screenName,
+        status: s.status,
+        timestampSeconds: seconds,
+        detail: s.detail,
+        screenshotPath: s.screenshotPath,
+      );
+
   void _resetState({
     required String id,
     required String appName,
@@ -762,7 +777,19 @@ class TestExecutionController extends GetxController {
       endedAt: DateTime.now(),
       scenarios: base.scenarios,
       // Native events reach the timeline without passing through the loop.
-      steps: timelineSteps.map(_masker.step).toList(),
+      // Loop and log lines were numbered separately: number them once, in order.
+      // The session id keeps each row's key apart from other sessions.
+      steps: <TestStep>[
+        for (final (int i, TestStep s) in timelineSteps.indexed)
+          _masker.step(
+            _atClock(
+              s,
+              s.timestampSeconds,
+              id: '${base.id}_${i + 1}',
+              number: i + 1,
+            ),
+          ),
+      ],
       bugs: bugs.map(_masker.bug).toList(),
       evidence: evidence.toList(),
       a11yIssues: _masker.maskAll(a11yIssues),
