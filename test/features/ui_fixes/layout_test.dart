@@ -13,6 +13,7 @@ import 'package:testpilot/features/ai_setup/ai_model_setup_screen.dart';
 import 'package:testpilot/features/ai_setup/services/model_manager_service.dart';
 import 'package:testpilot/features/history/history_screen.dart';
 import 'package:testpilot/features/home/views/home_view.dart';
+import 'package:testpilot/features/test_results/test_report_screen.dart';
 import 'package:testpilot/core/theme/app_colors.dart';
 import 'package:testpilot/core/theme/app_theme.dart';
 import 'package:testpilot/shared/widgets/tp_buttons.dart';
@@ -168,6 +169,32 @@ void main() {
       await tester.drag(find.byType(ListView).first, const Offset(0, -300));
       await tester.pump(const Duration(seconds: 1));
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('UI-103: export sheet fits 320 dp at text scale 2.0', (
+    tester,
+  ) async {
+    _smallPhone(tester);
+    tester.view.padding = const FakeViewPadding(top: 48);
+    _stateWithRun('completed').selectedRunId.value = 's1';
+    await tester.pumpWidget(_app(const TestReportScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Export'));
+    await tester.pumpAndSettle();
+    // Under the status bar is 48 dp; the sheet must start below it.
+    expect(
+      tester.getTopLeft(find.byType(BottomSheet)).dy,
+      greaterThanOrEqualTo(48),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save .md'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(Scrollable),
+      ),
+    );
     expect(tester.takeException(), isNull);
   });
 
