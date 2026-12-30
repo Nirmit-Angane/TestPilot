@@ -14,6 +14,9 @@ class ReportGenerator {
 
   static const String markdownFileName = 'testpilot-report.md';
 
+  /// Reports are shared, so they never carry a private path.
+  static String _fileName(String path) => path.split(RegExp(r'[/\\]')).last;
+
   /// Generates a complete 19-section Markdown QA report for [session].
   static String generateMarkdown(TestSession session) {
     final summary = session.summary;
@@ -137,7 +140,7 @@ class ReportGenerator {
           ..writeln('- **Expected Result:** ${bug.expectedResult}')
           ..writeln('- **Actual Result:** ${bug.actualResult}')
           ..writeln(
-            '- **Screenshot:** ${bug.screenshotPath ?? 'Unavailable'}',
+            '- **Screenshot:** ${bug.screenshotPath == null ? 'Unavailable' : _fileName(bug.screenshotPath!)}',
           )
           ..writeln(
             '- **Video Timestamp:** ${bug.videoTimestamp != null ? '${bug.videoTimestamp!.toStringAsFixed(1)} s' : 'Unavailable'}',
@@ -162,7 +165,7 @@ class ReportGenerator {
             : session.evidence
                 .map(
                   (TestEvidence ev) =>
-                      '- `[${ev.kind}]` `${ev.filePath}` (${ev.timestampSeconds}s) — ${ev.caption}',
+                      '- `[${ev.kind}]` `${_fileName(ev.filePath)}` (${ev.timestampSeconds}s) — ${ev.caption}',
                 )
                 .join('\n'),
       )

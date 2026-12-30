@@ -60,7 +60,7 @@ class ReportPreviewScreen extends StatelessWidget {
                         await ReportGenerator.saveMarkdownFile(session);
                     Get.snackbar(
                       'Saved',
-                      'Saved ${file.path}',
+                      'Saved as ${ReportGenerator.markdownFileName}',
                       snackPosition: SnackPosition.BOTTOM,
                     );
                   },

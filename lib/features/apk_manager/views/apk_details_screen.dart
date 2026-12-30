@@ -125,8 +125,6 @@ class ApkDetailsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 20),
                   _MetaRow(label: 'APK size', value: apk.formattedSize),
-                  const Divider(height: 20),
-                  _MetaRow(label: 'File path', value: apk.filePath),
                 ],
               ),
             ),
