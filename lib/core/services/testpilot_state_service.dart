@@ -288,6 +288,13 @@ class TestPilotStateService extends GetxService {
 
   TestSession? sessionForRun(String runId) => sessionsById[runId];
 
+  /// Shows 'FrameLayout', not 'android.widget.FrameLayout'. Only a capitalised
+  /// last part counts, so web and email addresses are left alone.
+  static String _shortName(String text) => text.replaceAllMapped(
+    RegExp(r'\b(?:[a-z_]\w*\.){2,}([A-Z]\w*)'),
+    (Match m) => m[1]!,
+  );
+
   TestRunRecord _sessionToRunRecord(
     TestSession session, {
     String? blockedMessage,
@@ -336,7 +343,9 @@ class TestPilotStateService extends GetxService {
         title: b.title,
         severity: sev,
         stepNumber: b.reproductionSteps.length,
-        screenName: b.screenName.isNotEmpty ? b.screenName : 'Unknown',
+        screenName: b.screenName.isNotEmpty
+            ? _shortName(b.screenName)
+            : 'Unknown',
         errorBanner: b.description,
         expected: b.expectedResult,
         actual: b.actualResult,
@@ -369,8 +378,8 @@ class TestPilotStateService extends GetxService {
       return TestStepRecord(
         stepNumber: st.stepNumber,
         timestamp: '$m:$s',
-        actionLabel: st.action,
-        screenName: st.screenName,
+        actionLabel: _shortName(st.action),
+        screenName: _shortName(st.screenName),
         detail: st.detail,
         status: status,
       );

@@ -198,6 +198,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('NEW-07: step cards fit and show short screen names', (
+    tester,
+  ) async {
+    _smallPhone(tester);
+    _stateWithRun('completed').selectedRunId.value = 's1';
+    await tester.pumpWidget(_app(const TestReportScreen()));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Steps (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Steps (1)'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Step 10 • CreateAccountConfirmationActivity'),
+      findsOneWidget,
+    );
+    expect(find.text('FrameLayout screen detected'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('UI-101: messages are solid and at the top', (tester) async {
     _smallPhone(tester);
     await tester.pumpWidget(_app(const Scaffold()));

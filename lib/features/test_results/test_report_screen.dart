@@ -325,12 +325,15 @@ class _StepsTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    'Step ${step.stepNumber} • ${step.screenName}',
-                    style: AppTypography.labelMd,
+                  Expanded(
+                    child: Text(
+                      'Step ${step.stepNumber} • ${step.screenName}',
+                      style: AppTypography.labelMd,
+                    ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     step.timestamp,
                     style: AppTypography.monoSm.copyWith(
