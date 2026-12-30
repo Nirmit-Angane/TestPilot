@@ -402,6 +402,9 @@ class SessionLoop {
           proposed.element!.contentDesc!,
         if (proposed.element?.resId != null) proposed.element!.resId!,
         ?underPoint,
+        if (proposed.actionType == ExplorerActionType.tap &&
+            proposed.element != null)
+          screen.textInside(proposed.element!),
       ].join(' ');
       final safety = isBlind && underPoint == null
           ? const SafetyCheckResult(

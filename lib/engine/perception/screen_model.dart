@@ -144,6 +144,21 @@ class ScreenSnapshot {
   final List<ElementRef> elements;
   final ScreenTraits traits;
 
+  static Iterable<String> _words(Iterable<ElementRef> list) => list
+      .expand((ElementRef e) => [e.text, e.contentDesc, e.hint, e.resId])
+      .whereType<String>();
+
+  Iterable<ElementRef> _within(NodeBounds t) => allElements.where(
+    (ElementRef e) =>
+        e.bounds.left >= t.left &&
+        e.bounds.top >= t.top &&
+        e.bounds.right <= t.right &&
+        e.bounds.bottom <= t.bottom,
+  );
+
+  /// Every word inside [el]: a row's "Delete" is often a separate child node.
+  String textInside(ElementRef el) => _words(_within(el.bounds)).join(' ');
+
   /// Text of whatever a blind tap at ([x], [y]) would hit, for SafetyGuard.
   /// Null when nothing identifiable is there, so the tap must be rejected.
   String? textUnderPoint(double x, double y) {
@@ -163,22 +178,8 @@ class ScreenSnapshot {
         (ElementRef a, ElementRef b) => (a.bounds.width * a.bounds.height)
             .compareTo(b.bounds.width * b.bounds.height),
       );
-    if (targets.isNotEmpty) {
-      final t = targets.first.bounds;
-      hits.addAll(
-        allElements.where(
-          (ElementRef e) =>
-              e.bounds.left >= t.left &&
-              e.bounds.top >= t.top &&
-              e.bounds.right <= t.right &&
-              e.bounds.bottom <= t.bottom,
-        ),
-      );
-    }
-    return hits
-        .expand((ElementRef e) => [e.text, e.contentDesc, e.hint, e.resId])
-        .whereType<String>()
-        .join(' ');
+    if (targets.isNotEmpty) hits.addAll(_within(targets.first.bounds));
+    return _words(hits).join(' ');
   }
 }
 
