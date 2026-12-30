@@ -18,6 +18,7 @@ import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
+import '../../shared/widgets/tp_confirm.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 import '../ai_planner/services/groq_ai_provider.dart';
 
@@ -702,7 +703,23 @@ class _LoggedInAccountCard extends StatelessWidget {
             label: 'Log out',
             textColor: AppColors.sevHigh,
             onTap: () async {
-              await auth.logout();
+              final ok = await tpConfirm(
+                context,
+                title: 'Log out?',
+                message: 'Your tests stay on this phone.',
+                action: 'Log out',
+              );
+              if (!ok) return;
+              try {
+                await auth.logout();
+              } on ApiError catch (e) {
+                Get.snackbar(
+                  'Log out failed',
+                  e.userFriendlyMessage(),
+                  snackPosition: SnackPosition.BOTTOM,
+                );
+                return;
+              }
               Get.offAllNamed<void>(AppRoutes.welcome);
             },
           ),
@@ -759,6 +776,15 @@ class _SessionsBottomSheetState extends State<_SessionsBottomSheet> {
   }
 
   Future<void> _revoke(UserSession session) async {
+    final ok = await tpConfirm(
+      context,
+      title: session.current ? 'Log out?' : 'Revoke this device?',
+      message: session.current
+          ? 'Your tests stay on this phone.'
+          : '${session.displayDeviceName} will be signed out.',
+      action: session.current ? 'Log out' : 'Revoke',
+    );
+    if (!ok) return;
     try {
       await widget.auth.revokeSession(session.id);
       if (session.current) {
@@ -861,6 +887,13 @@ class _SessionsBottomSheetState extends State<_SessionsBottomSheet> {
             TpSecondaryButton(
               label: 'Log out of all devices',
               onPressed: () async {
+                final ok = await tpConfirm(
+                  context,
+                  title: 'Log out of all devices?',
+                  message: 'Every device, this phone too, will be signed out.',
+                  action: 'Log out all',
+                );
+                if (!ok) return;
                 try {
                   await widget.auth.logoutAll();
                   if (context.mounted) Navigator.of(context).pop();
