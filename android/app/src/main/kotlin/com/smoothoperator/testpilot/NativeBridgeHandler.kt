@@ -136,7 +136,7 @@ class NativeBridgeHandler(
                     return
                 }
                 try {
-                    ApkInspector.launchApp(applicationContext, packageName)
+                    ApkInspector.launchApp(applicationContext, packageName, call.argument<Boolean>("fresh") == true)
                     result.success(null)
                 } catch (e: Throwable) {
                     result.error("launch_failed", e.message ?: "Failed to launch $packageName", null)

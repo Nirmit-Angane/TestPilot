@@ -96,10 +96,11 @@ class NativeBridgeService extends GetxService {
   }
 
   /// Launches the target application by [packageName].
-  Future<void> launchApp(String packageName) async {
+  /// [fresh] closes the app's open screens first.
+  Future<void> launchApp(String packageName, {bool fresh = false}) async {
     await _invokeVoid(
       ChannelConstants.methodLaunchApp,
-      arguments: <String, Object?>{'packageName': packageName},
+      arguments: <String, Object?>{'packageName': packageName, 'fresh': fresh},
     );
   }
 

@@ -498,16 +498,9 @@ class SessionLoop {
     }
   }
 
-  /// Backs out of the app, then opens it again. An app that only moves to the
-  /// background on Back keeps its state; a forced restart needs native code.
+  /// Opens the app again from its first screen.
   Future<void> _restartApp(String targetPackage) async {
-    for (var i = 0; i < 5; i++) {
-      await nativeBridge.globalAction(RuleBasedExplorer.globalActionBack);
-      await nativeBridge.waitForIdle(timeoutMs: 1000);
-      final raw = await nativeBridge.getScreen();
-      if (raw['packageName'] != targetPackage) break;
-    }
-    await nativeBridge.launchApp(targetPackage);
+    await nativeBridge.launchApp(targetPackage, fresh: true);
     await Future<void>.delayed(const Duration(milliseconds: 900));
   }
 

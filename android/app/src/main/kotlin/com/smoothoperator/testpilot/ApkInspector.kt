@@ -108,13 +108,15 @@ object ApkInspector {
         context.startActivity(intent)
     }
 
-    fun launchApp(context: Context, packageName: String) {
+    fun launchApp(context: Context, packageName: String, fresh: Boolean = false) {
         if (packageName.isBlank()) {
             throw IllegalArgumentException("packageName must not be empty")
         }
         val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
             ?: throw IllegalStateException("No launchable activity found for $packageName")
-        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        // fresh drops the app's open screens, so a test can reach its first screen again.
+        val reset = if (fresh) Intent.FLAG_ACTIVITY_CLEAR_TASK else Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or reset)
         context.startActivity(launchIntent)
     }
 

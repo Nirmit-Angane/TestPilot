@@ -6,7 +6,10 @@ import 'package:testpilot/core/constants/channel_constants.dart';
 /// A field's node text is its label until something is typed, then the value,
 /// which is the case that used to make TestPilot fill a field twice.
 class FakeBuggyShop {
-  FakeBuggyShop({this.backsToExit = 1});
+  FakeBuggyShop({this.backsToExit = 1, this.ignoresFreshStart = false});
+
+  /// An app that comes back logged in even after a fresh start.
+  final bool ignoresFreshStart;
 
   /// Back presses on the first screen before the app closes. 2 is "press back
   /// again to exit"; a huge number is an app that keeps its state on Back.
@@ -59,7 +62,7 @@ class FakeBuggyShop {
         return true;
       case ChannelConstants.methodLaunchApp:
         launches += 1;
-        if (_closed) {
+        if (_closed || (args['fresh'] == true && !ignoresFreshStart)) {
           _closed = false;
           _rootBacks = 0;
           _routes

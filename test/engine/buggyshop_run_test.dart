@@ -67,7 +67,8 @@ void main() {
   });
 
   test('NEW-01: an app that keeps its state still ends, without looping', () async {
-    final steps = await _run(FakeBuggyShop(backsToExit: 1000), account);
+    final shop = FakeBuggyShop(backsToExit: 1000, ignoresFreshStart: true);
+    final steps = await _run(shop, account);
     expect(
       steps.where((s) => s.action == 'Restart the app'),
       hasLength(1),
