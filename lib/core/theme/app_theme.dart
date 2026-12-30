@@ -141,6 +141,20 @@ abstract final class AppTheme {
           return AppColors.surface4;
         }),
       ),
+      // Selected chips are yellow with dark text, everywhere.
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface2,
+        selectedColor: AppColors.yellow500,
+        checkmarkColor: AppColors.textOnYellow,
+        side: const BorderSide(color: AppColors.outline),
+        labelStyle: AppTypography.labelMd.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (Set<WidgetState> states) => states.contains(WidgetState.selected)
+                ? AppColors.textOnYellow
+                : AppColors.textPrimary,
+          ),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surface3,
         contentTextStyle: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary),

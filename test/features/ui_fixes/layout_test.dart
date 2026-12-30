@@ -52,6 +52,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('UI-021: a selected chip is yellow with dark text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: FilterChip(
+            label: const Text('Has critical bugs'),
+            selected: true,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    final context = tester.element(find.text('Has critical bugs'));
+    expect(DefaultTextStyle.of(context).style.color, AppColors.textOnYellow);
+    final ink = tester.widget<Ink>(
+      find.descendant(of: find.byType(FilterChip), matching: find.byType(Ink)),
+    );
+    expect((ink.decoration! as ShapeDecoration).color, AppColors.yellow500);
+  });
+
   testWidgets('UI-101: messages are solid and at the top', (tester) async {
     _smallPhone(tester);
     await tester.pumpWidget(_app(const Scaffold()));
