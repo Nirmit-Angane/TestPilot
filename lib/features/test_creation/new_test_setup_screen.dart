@@ -78,6 +78,8 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
       final followGoal = state.followGoalMode.value;
       final budget = state.stepBudget.value;
       final modeSummary = followGoal ? 'Goal mode' : 'Explore mode';
+      final authorized = state.authorizedApps.contains(app.packageName);
+      final canStart = app.packageName.isNotEmpty && authorized;
       final acctSummary = state.testAccount.value.isConfigured
           ? 'test account added'
           : 'no test account';
@@ -96,10 +98,31 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              Material(
+                type: MaterialType.transparency,
+                child: CheckboxListTile(
+                  value: authorized,
+                  onChanged: app.packageName.isEmpty
+                      ? null
+                      : (bool? v) => state.setAppAuthorized(
+                          app.packageName,
+                          v ?? false,
+                        ),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  activeColor: AppColors.yellow500,
+                  checkColor: AppColors.textOnYellow,
+                  title: Text(
+                    'I own this app or may test it',
+                    style: AppTypography.bodyMd.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
               TpPrimaryButton(
                 label: 'Start test',
-                onPressed: () {
+                onPressed: !canStart ? null : () {
                   if (followGoal && _goalCtrl.text.trim().isEmpty) {
                     Get.snackbar(
                       'Goal required',

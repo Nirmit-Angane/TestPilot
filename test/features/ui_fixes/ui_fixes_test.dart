@@ -1,0 +1,84 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/core/constants/channel_constants.dart';
+import 'package:testpilot/core/services/native_bridge_service.dart';
+import 'package:testpilot/core/services/storage_service.dart';
+import 'package:testpilot/core/services/testpilot_state_service.dart';
+import 'package:testpilot/features/test_creation/new_test_setup_screen.dart';
+import 'package:testpilot/shared/models/app_models.dart';
+
+const _app = TargetApp(
+  id: 'com.example.shop',
+  name: 'Shop',
+  packageName: 'com.example.shop',
+  version: '1.0',
+);
+
+TestPilotStateService _putState() {
+  final bridge = Get.put(NativeBridgeService(), permanent: true);
+  return Get.put(
+    TestPilotStateService(
+      nativeBridge: bridge,
+      storageService: StorageService(),
+    ),
+    permanent: true,
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+  const channel = MethodChannel(ChannelConstants.nativeMethodChannel);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  // What the fake phone answers; each test may change it.
+  late Map<String, Object?> phone;
+
+  setUp(() {
+    Get.reset();
+    Get.testMode = true;
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    phone = <String, Object?>{ChannelConstants.methodIsServiceEnabled: false};
+    messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+      return phone[call.method];
+    });
+  });
+
+  tearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
+    Get.reset();
+  });
+
+  testWidgets('D: Start stays off until the app is confirmed, per app', (
+    WidgetTester tester,
+  ) async {
+    final state = _putState()..selectedApp.value = _app;
+    state.followGoalMode.value = false;
+    await tester.pumpWidget(const GetMaterialApp(home: NewTestSetupScreen()));
+    await tester.pumpAndSettle();
+
+    FilledButton start() => tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Start test'),
+    );
+    expect(start().onPressed, isNull);
+
+    await tester.tap(find.text('I own this app or may test it'));
+    await tester.pumpAndSettle();
+    expect(start().onPressed, isNotNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('authorized_apps'), <String>[_app.packageName]);
+
+    state.selectedApp.value = const TargetApp(
+      id: 'com.other',
+      name: 'Other',
+      packageName: 'com.other',
+      version: '1',
+    );
+    await tester.pumpAndSettle();
+    expect(start().onPressed, isNull);
+  });
+}

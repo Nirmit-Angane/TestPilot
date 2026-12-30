@@ -36,6 +36,26 @@ class TestPilotStateService extends GetxService {
   final RxBool accessibilityEnabled = false.obs;
 
   static const String _prefPreferCloudAiKey = 'ai_prefer_cloud';
+  static const String _prefAuthorizedAppsKey = 'authorized_apps';
+
+  /// Packages the user said they own or may test. Remembered per app.
+  final RxSet<String> authorizedApps = <String>{}.obs;
+
+  Future<void> setAppAuthorized(String packageName, bool allowed) async {
+    allowed
+        ? authorizedApps.add(packageName)
+        : authorizedApps.remove(packageName);
+    try {
+      final prefs = storageService.preferences ??
+          await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _prefAuthorizedAppsKey,
+        authorizedApps.toList(),
+      );
+    } catch (_) {
+      // Ignore in host tests if preferences plugin is unavailable.
+    }
+  }
 
   // On-device / cloud AI state (18, 55)
   final RxBool aiModelReady = true.obs;
@@ -123,6 +143,9 @@ class TestPilotStateService extends GetxService {
     try {
       final prefs = storageService.preferences ??
           await SharedPreferences.getInstance();
+      authorizedApps.addAll(
+        prefs.getStringList(_prefAuthorizedAppsKey) ?? const <String>[],
+      );
       final saved = prefs.getBool(_prefPreferCloudAiKey);
       if (saved != null) {
         preferCloudAi.value = saved;
