@@ -207,6 +207,15 @@ Future<void> showReadyToStartSheet(BuildContext context) {
                           state.goalText.value.trim().isNotEmpty
                       ? state.goalText.value.trim()
                       : 'Autonomous exploration';
+                  if (exec.isBusy) {
+                    Get.snackbar(
+                      'A test is already running',
+                      'Stop it before you start another.',
+                      snackPosition: SnackPosition.BOTTOM,
+                    );
+                    Get.toNamed<void>(AppRoutes.liveMonitoring);
+                    return;
+                  }
                   unawaited(
                     exec.startTestSession(
                       app: ApkMetadata(

@@ -88,6 +88,7 @@ class SessionLoop {
     CredentialMasker masker = const CredentialMasker(),
     SessionLoopCallbacks callbacks = const SessionLoopCallbacks(),
   }) async {
+    // _stopped is not reset: a Stop pressed before run() must hold.
     _paused = false;
     // Everything that leaves the loop is masked here, in one place.
     final out = callbacks;
@@ -99,7 +100,6 @@ class SessionLoop {
       onStatusChanged: out.onStatusChanged,
       onFinished: out.onFinished,
     );
-    _stopped = false;
     _reportedFingerprints.clear();
     _reportedA11yKeys.clear();
     _typedInputs.clear();
@@ -429,6 +429,12 @@ class SessionLoop {
         previousAction = null;
         previousResult = null;
         continue;
+      }
+
+      // Stop may have been pressed while the AI was thinking.
+      if (_stopped) {
+        callbacks.onStatusChanged?.call('Stopped');
+        break;
       }
 
       // 6. Execute action + Settle

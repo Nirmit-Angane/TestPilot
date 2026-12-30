@@ -79,6 +79,10 @@ class TestExecutionController extends GetxController {
 
   TestSession? get activeSession => _activeSession;
 
+  /// True from the moment Start is pressed until the test is over.
+  bool get isBusy => _starting || isRunning.value;
+  bool _starting = false;
+
   @override
   void onClose() {
     _sessionLoop?.stop();
@@ -97,6 +101,9 @@ class TestExecutionController extends GetxController {
     List<TestScenario> scenarios = const <TestScenario>[],
     String additionalInstructions = '',
   }) async {
+    // One test at a time: two loops would tap the phone at once.
+    if (isBusy) return;
+    _starting = true;
     final resolvedApp = app ??
         const ApkMetadata(
           filePath: '',
@@ -195,6 +202,8 @@ class TestExecutionController extends GetxController {
       sessionStatus.value = 'Backend unavailable';
       errorMessage.value = e.message;
       await _persistSessionSnapshot('failed');
+    } finally {
+      _starting = false;
     }
   }
 
@@ -285,7 +294,7 @@ class TestExecutionController extends GetxController {
     // Wait up to 4s for the launched target app to render past its splash screen.
     for (var i = 0; i < 8; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
-      if (!isRunning.value) return;
+      if (!isRunning.value || loop.isStopped) return;
       try {
         final raw = await nativeBridge.getScreen();
         final pkg = raw['packageName']?.toString() ?? '';
@@ -334,7 +343,7 @@ class TestExecutionController extends GetxController {
           onFinished: (String reason) => endReason.value = reason,
         ),
       );
-      if (isRunning.value) {
+      if (isRunning.value && !loop.isStopped) {
         await nativeBridge.stopTestSession(sessionId);
         if (isRecording.value) {
           try {

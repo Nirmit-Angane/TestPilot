@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:testpilot/core/constants/channel_constants.dart';
 import 'package:testpilot/core/database/testpilot_database.dart';
 import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
@@ -8,6 +10,45 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('TestExecutionController', () {
+    test('LOGIC-004: a second test cannot start while one is running', () async {
+      const channel = MethodChannel(ChannelConstants.nativeMethodChannel);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var starts = 0;
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        switch (call.method) {
+          case ChannelConstants.methodStartTestSession:
+            starts += 1;
+            return null;
+          case ChannelConstants.methodGetScreen:
+            return <String, Object?>{'nodes': <Object?>[]};
+          case ChannelConstants.methodIsServiceEnabled:
+            return false;
+          default:
+            return null;
+        }
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final controller = TestExecutionController(
+        nativeBridge: NativeBridgeService(),
+        database: TestPilotDatabase(),
+      );
+
+      // Both at once, then once more while the first is running.
+      final first = controller.startTestSession(objective: 'one');
+      await controller.startTestSession(objective: 'two');
+      await first;
+      final id = controller.sessionId.value;
+      await controller.startTestSession(objective: 'three');
+
+      expect(starts, equals(1));
+      expect(controller.sessionId.value, equals(id));
+      expect(controller.activeSession!.objective, equals('one'));
+      await controller.stopTestSession();
+      expect(controller.isBusy, isFalse);
+      controller.onClose();
+    });
+
     test('handleNativeEvent updates live state and timeline', () {
       final controller = TestExecutionController(
         nativeBridge: NativeBridgeService(),
