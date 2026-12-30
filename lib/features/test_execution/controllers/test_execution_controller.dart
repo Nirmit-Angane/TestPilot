@@ -16,7 +16,6 @@ import '../../ai_planner/services/groq_ai_provider.dart';
 import '../../ai_planner/services/on_device_ai_provider.dart';
 import '../../ai_planner/validators/safety_guard.dart';
 import '../../ai_setup/services/model_manager_service.dart';
-import '../../test_configuration/controllers/test_configuration_controller.dart';
 
 /// Coordinates real native test execution via `testpilot/native` &
 /// `testpilot/events` and persists session outcomes to SQLite.
@@ -74,19 +73,9 @@ class TestExecutionController extends GetxController {
   CredentialMasker _masker = const CredentialMasker();
 
   CredentialMasker _sessionMasker() {
-    final saved = Get.isRegistered<TestPilotStateService>()
+    return Get.isRegistered<TestPilotStateService>()
         ? Get.find<TestPilotStateService>().credentialMasker
         : const CredentialMasker();
-    final cfg = Get.isRegistered<TestConfigurationController>()
-        ? Get.find<TestConfigurationController>()
-        : null;
-    return CredentialMasker(
-      secrets: <String>[...saved.secrets, cfg?.testPassword.value ?? ''],
-      identities: <String>[
-        ...saved.identities,
-        cfg?.testUsername.value.trim() ?? '',
-      ],
-    );
   }
 
   TestSession? get activeSession => _activeSession;
@@ -240,19 +229,9 @@ class TestExecutionController extends GetxController {
     final appState = Get.isRegistered<TestPilotStateService>()
         ? Get.find<TestPilotStateService>()
         : null;
-    final cfg = Get.isRegistered<TestConfigurationController>()
-        ? Get.find<TestConfigurationController>()
-        : null;
-
     final stateAcct = appState?.testAccount.value;
-    final cfgUser = cfg?.testUsername.value.trim() ?? '';
-    final cfgPass = cfg?.testPassword.value ?? '';
-    final resolvedUser = (stateAcct != null && stateAcct.isConfigured)
-        ? stateAcct.emailOrUsername.trim()
-        : cfgUser;
-    final resolvedPass = (stateAcct != null && stateAcct.password.isNotEmpty)
-        ? stateAcct.password
-        : cfgPass;
+    final resolvedUser = stateAcct?.emailOrUsername.trim() ?? '';
+    final resolvedPass = stateAcct?.password ?? '';
     final tryTrickyInputs = appState?.tryTrickyInputs.value ?? true;
 
     final masker = _masker;

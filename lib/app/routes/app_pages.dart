@@ -1,6 +1,5 @@
 import 'package:get/get.dart';
 
-import '../../features/ai_planner/views/ai_test_plan_preview_screen.dart';
 import '../../features/ai_setup/ai_model_setup_screen.dart';
 import '../../features/apk_manager/views/apk_details_screen.dart';
 import '../../features/apk_manager/views/apk_import_screen.dart';
@@ -20,7 +19,6 @@ import '../../features/permissions/permissions_setup_screen.dart';
 import '../../features/settings/edge_states_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/splash/splash_screen.dart';
-import '../../features/test_configuration/views/test_configuration_screen.dart';
 import '../../features/test_creation/choose_app_screen.dart';
 import '../../features/test_creation/new_test_setup_screen.dart';
 import '../../features/test_creation/test_account_screen.dart';
@@ -150,14 +148,6 @@ abstract final class AppPages {
     GetPage<dynamic>(
       name: AppRoutes.apkDetails,
       page: () => const ApkDetailsScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.testConfiguration,
-      page: () => const TestConfigurationScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.aiTestPlanPreview,
-      page: () => const AiTestPlanPreviewScreen(),
     ),
     GetPage<dynamic>(
       name: AppRoutes.liveMonitoring,

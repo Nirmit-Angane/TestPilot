@@ -34,10 +34,8 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String edgeStates = '/edge-states';
 
-  // QA APK -> AI Plan -> Live Monitoring -> Report workflow
+  // APK import -> New test -> Live Monitoring -> Report
   static const String apkImport = '/apk-import';
   static const String apkDetails = '/apk-details';
-  static const String testConfiguration = '/test-configuration';
-  static const String aiTestPlanPreview = '/ai-test-plan-preview';
   static const String liveMonitoring = '/live-monitoring';
 }

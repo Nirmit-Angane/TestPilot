@@ -16,17 +16,11 @@ import '../../../shared/widgets/tp_badges.dart';
 import '../../../shared/widgets/tp_buttons.dart';
 import '../../../shared/widgets/tp_cards.dart';
 import '../../../shared/widgets/tp_scaffold.dart';
-import '../../ai_planner/controllers/ai_planner_controller.dart';
-import '../../apk_manager/controllers/apk_manager_controller.dart';
-import '../../test_configuration/controllers/test_configuration_controller.dart';
 import '../../test_execution/controllers/test_execution_controller.dart';
 
 /// Module E — Live Monitoring & chronological evidence timeline screen.
 class LiveMonitoringScreen extends StatefulWidget {
   const LiveMonitoringScreen({super.key});
-
-  /// Route argument: start a run even if an older one is still loaded.
-  static const String startNewRun = 'start';
 
   @override
   State<LiveMonitoringScreen> createState() => _LiveMonitoringScreenState();
@@ -49,29 +43,6 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
       );
     }
     _exec = Get.find<TestExecutionController>();
-
-    if (!_exec.isBusy &&
-        (_exec.sessionId.value.isEmpty ||
-            Get.arguments == LiveMonitoringScreen.startNewRun)) {
-      final apk = Get.isRegistered<ApkManagerController>()
-          ? Get.find<ApkManagerController>().selectedApk.value
-          : null;
-      final cfg = Get.isRegistered<TestConfigurationController>()
-          ? Get.find<TestConfigurationController>()
-          : null;
-      final planner = Get.isRegistered<AiPlannerController>()
-          ? Get.find<AiPlannerController>()
-          : null;
-
-      _exec.startTestSession(
-        app: apk,
-        objective: cfg?.objective.value ?? 'Autonomous QA exploration',
-        depth: cfg?.depth.value ?? TestDepth.quick,
-        categories: cfg?.selectedCategories.toList() ?? const <TestCategory>[],
-        scenarios: planner?.scenarios.toList() ?? const <TestScenario>[],
-        additionalInstructions: cfg?.additionalInstructions.value ?? '',
-      );
-    }
   }
 
   /// 30._stop_test_dialog — Confirmation before ending an active run.

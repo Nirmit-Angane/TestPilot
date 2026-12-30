@@ -8,7 +8,8 @@ import 'package:testpilot/engine/explorer/input_factory.dart';
 import 'package:testpilot/engine/safety/credential_masker.dart';
 import 'package:testpilot/engine/session_loop.dart';
 import 'package:testpilot/features/reports/services/report_generator.dart';
-import 'package:testpilot/features/test_configuration/controllers/test_configuration_controller.dart';
+import 'package:testpilot/core/services/testpilot_state_service.dart';
+import 'package:testpilot/shared/models/app_models.dart';
 import 'package:testpilot/features/test_execution/controllers/test_execution_controller.dart';
 import 'package:get/get.dart';
 
@@ -70,11 +71,16 @@ void main() {
           null,
         );
     Get.reset();
-    final cfg = Get.put(
-      TestConfigurationController(storageService: StorageService()),
+    final state = Get.put(
+      TestPilotStateService(
+        nativeBridge: NativeBridgeService(),
+        storageService: StorageService(),
+      ),
     );
-    cfg.testUsername.value = 'test@buggyshop.in';
-    cfg.testPassword.value = 'Buggy1234';
+    state.testAccount.value = const TestAccountConfig(
+      emailOrUsername: 'test@buggyshop.in',
+      password: 'Buggy1234',
+    );
     // No native plugin here, so the session is saved at once as failed.
     final controller = TestExecutionController(
       nativeBridge: NativeBridgeService(),
