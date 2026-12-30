@@ -66,6 +66,13 @@ void main() {
     expect(steps.length, lessThan(150));
   });
 
+  test('NEW-01: waits for a slow restart instead of pressing Back', () async {
+    final shop = FakeBuggyShop(backsToExit: 2)..slowStartReads = 3;
+    await _run(shop, account);
+    expect(shop.backWhileLoading, isFalse);
+    expect(shop.submittedNames, contains(longName));
+  });
+
   test('NEW-01: an app that keeps its state still ends, without looping', () async {
     final shop = FakeBuggyShop(backsToExit: 1000, ignoresFreshStart: true);
     final steps = await _run(shop, account);

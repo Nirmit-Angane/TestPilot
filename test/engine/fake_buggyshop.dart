@@ -30,6 +30,13 @@ class FakeBuggyShop {
   final List<String> submittedNames = <String>[];
   int launches = 0;
 
+  /// A slow phone: this many screen reads are empty after a fresh start.
+  int slowStartReads = 0;
+  int _blankLeft = 0;
+
+  /// Back pressed while the app had no window yet.
+  bool backWhileLoading = false;
+
   void install() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -42,6 +49,10 @@ class FakeBuggyShop {
     final args = call.arguments as Map<Object?, Object?>? ?? const {};
     switch (call.method) {
       case ChannelConstants.methodGetScreen:
+        if (_blankLeft > 0) {
+          _blankLeft -= 1;
+          return <String, Object?>{'packageName': package, 'nodes': <Object?>[]};
+        }
         return _screen();
       case ChannelConstants.methodPerformAction:
         final id = args['nodeId'] as String?;
@@ -54,6 +65,7 @@ class FakeBuggyShop {
         }
         return <String, Object?>{'schemaVersion': 1, 'ok': true};
       case ChannelConstants.methodGlobalAction:
+        if (_blankLeft > 0) backWhileLoading = true;
         if (_routes.length > 1) {
           _leave();
         } else if (++_rootBacks >= backsToExit) {
@@ -62,6 +74,7 @@ class FakeBuggyShop {
         return true;
       case ChannelConstants.methodLaunchApp:
         launches += 1;
+        if (args['fresh'] == true) _blankLeft = slowStartReads;
         if (_closed || (args['fresh'] == true && !ignoresFreshStart)) {
           _closed = false;
           _rootBacks = 0;

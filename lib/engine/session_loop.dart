@@ -207,8 +207,7 @@ class SessionLoop {
         if (weCausedIt && wasInTarget) {
           graph.nodeFor(previousScreen!.signature)?.backLeavesApp = true;
         }
-        await nativeBridge.launchApp(targetPackage);
-        await Future<void>.delayed(const Duration(milliseconds: 900));
+        await _launchAndWait(targetPackage);
         backInRow = 0;
         // The next screen is an app start, not the result of an action.
         previousAction = null;
@@ -340,7 +339,7 @@ class SessionLoop {
         if (untapped > 0 &&
             (untappedAtRestart == null || untapped < untappedAtRestart)) {
           untappedAtRestart = untapped;
-          await _restartApp(targetPackage);
+          await _launchAndWait(targetPackage, fresh: true);
           previousScreen = null;
           previousAction = null;
           previousResult = null;
@@ -498,10 +497,19 @@ class SessionLoop {
     }
   }
 
-  /// Opens the app again from its first screen.
-  Future<void> _restartApp(String targetPackage) async {
-    await nativeBridge.launchApp(targetPackage, fresh: true);
+  /// Opens the app, then waits until it has drawn something. Acting on a slow
+  /// app before it has a window (Back, above all) makes Android report an ANR.
+  /// Gives up after about 20 seconds, so a truly blank app is still tested.
+  Future<void> _launchAndWait(String targetPackage, {bool fresh = false}) async {
+    await nativeBridge.launchApp(targetPackage, fresh: fresh);
     await Future<void>.delayed(const Duration(milliseconds: 900));
+    for (var i = 0; i < 38; i++) {
+      if (_stopped) return;
+      final raw = await nativeBridge.getScreen();
+      final nodes = raw['nodes'] as List<Object?>? ?? const <Object?>[];
+      if (raw['packageName'] == targetPackage && nodes.isNotEmpty) return;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
   }
 
   Future<String?> _tryCaptureScreenshot() async {
