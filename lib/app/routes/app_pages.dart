@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../features/ai_setup/ai_model_setup_screen.dart';
@@ -96,10 +97,12 @@ abstract final class AppPages {
       name: AppRoutes.testAccount,
       page: () => const TestAccountScreen(),
     ),
-    GetPage<dynamic>(
-      name: AppRoutes.overlayPreview,
-      page: () => const OverlayPreviewScreen(),
-    ),
+    // Mock galleries with made-up data: debug builds only.
+    if (kDebugMode)
+      GetPage<dynamic>(
+        name: AppRoutes.overlayPreview,
+        page: () => const OverlayPreviewScreen(),
+      ),
     GetPage<dynamic>(
       name: AppRoutes.testReport,
       page: () => const TestReportScreen(),
@@ -124,10 +127,11 @@ abstract final class AppPages {
       name: AppRoutes.settings,
       page: () => const SettingsScreen(),
     ),
-    GetPage<dynamic>(
-      name: AppRoutes.edgeStates,
-      page: () => const EdgeStatesScreen(),
-    ),
+    if (kDebugMode)
+      GetPage<dynamic>(
+        name: AppRoutes.edgeStates,
+        page: () => const EdgeStatesScreen(),
+      ),
     GetPage<dynamic>(
       name: AppRoutes.apkImport,
       page: () => const ApkImportScreen(),

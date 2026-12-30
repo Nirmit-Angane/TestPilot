@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -154,6 +155,10 @@ class SettingsScreen extends StatelessWidget {
                         : 'None',
                     onTap: () => Get.toNamed<void>(AppRoutes.testAccount),
                   ),
+                  _SettingsTile(
+                    label: 'Permissions',
+                    onTap: () => Get.toNamed<void>(AppRoutes.permissions),
+                  ),
                 ],
               ),
             ),
@@ -184,6 +189,10 @@ class SettingsScreen extends StatelessWidget {
                           : 'Off. TestPilot does not use a cloud AI.',
                       style: AppTypography.caption,
                     ),
+                  ),
+                  _SettingsTile(
+                    label: 'Cloud AI backup key (GPT / Groq)',
+                    onTap: () => _showGroqKeyDialog(context),
                   ),
                 ],
               ),
@@ -218,31 +227,26 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
-            Text('Diagnostics & Edge states', style: AppTypography.titleSm),
-            const SizedBox(height: AppSpacing.sm),
-            TpCard(
-              child: Column(
-                children: <Widget>[
-                  _SettingsTile(
-                    label: 'Edge & error states gallery',
-                    onTap: () => Get.toNamed<void>(AppRoutes.edgeStates),
-                  ),
-                  _SettingsTile(
-                    label: 'Floating overlay states (31–35)',
-                    onTap: () => Get.toNamed<void>(AppRoutes.overlayPreview),
-                  ),
-                  _SettingsTile(
-                    label: 'Permissions setup',
-                    onTap: () => Get.toNamed<void>(AppRoutes.permissions),
-                  ),
-                  _SettingsTile(
-                    label: 'Cloud AI backup key (GPT / Groq)',
-                    onTap: () => _showGroqKeyDialog(context),
-                  ),
-                ],
+            if (kDebugMode) ...<Widget>[
+              Text('Diagnostics (debug build)', style: AppTypography.titleSm),
+              const SizedBox(height: AppSpacing.sm),
+              TpCard(
+                child: Column(
+                  children: <Widget>[
+                    _SettingsTile(
+                      label: 'Edge & error states gallery',
+                      onTap: () => Get.toNamed<void>(AppRoutes.edgeStates),
+                    ),
+                    _SettingsTile(
+                      label: 'Floating overlay states (31–35)',
+                      onTap: () =>
+                          Get.toNamed<void>(AppRoutes.overlayPreview),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xl),
+            ],
             TpCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
