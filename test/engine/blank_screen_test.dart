@@ -1,0 +1,105 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:testpilot/core/constants/channel_constants.dart';
+import 'package:testpilot/core/models/qa_models.dart';
+import 'package:testpilot/core/services/native_bridge_service.dart';
+import 'package:testpilot/engine/explorer/explorer.dart';
+import 'package:testpilot/engine/oracles/oracles.dart';
+import 'package:testpilot/engine/perception/perception.dart';
+import 'package:testpilot/engine/session_loop.dart';
+
+const _app = 'com.example.app';
+
+/// One button. After it is tapped the screen is blank for [blankReads] reads.
+/// With [startsBlank] the app is blank before anything was tapped.
+Future<List<BugReport>> _run({
+  required int blankReads,
+  bool startsBlank = false,
+}) async {
+  var left = startsBlank ? blankReads : 0;
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel(ChannelConstants.nativeMethodChannel),
+        (MethodCall call) async {
+          switch (call.method) {
+            case ChannelConstants.methodGetScreen:
+              final blank = left > 0;
+              if (blank) left -= 1;
+              return <String, Object?>{
+                'packageName': _app,
+                'nodes': <Map<String, Object?>>[
+                  if (!blank)
+                    <String, Object?>{
+                      'nodeId': 'n_1',
+                      'className': 'android.widget.Button',
+                      'text': 'Open',
+                      'clickable': true,
+                      'bounds': <String, int>{
+                        'left': 0,
+                        'top': 400,
+                        'right': 900,
+                        'bottom': 600,
+                      },
+                    },
+                ],
+              };
+            case ChannelConstants.methodPerformAction:
+              left = blankReads;
+              return <String, Object?>{'schemaVersion': 1, 'ok': true};
+            case ChannelConstants.methodCaptureScreenshot:
+              return null;
+            default:
+              return true;
+          }
+        },
+      );
+  final bugs = <BugReport>[];
+  await SessionLoop(
+    nativeBridge: NativeBridgeService(),
+    stepDelay: Duration.zero,
+    blankRecheckDelay: Duration.zero,
+  ).run(
+    sessionId: 's',
+    targetPackage: _app,
+    maxSteps: 3,
+    callbacks: SessionLoopCallbacks(onBug: bugs.add),
+  );
+  return bugs.where((b) => b.title.startsWith('Blank screen')).toList();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('NEW-02: a screen that stays blank after a tap is reported', () async {
+    expect(await _run(blankReads: 99), hasLength(1));
+  });
+
+  test('NEW-02: a screen that is only briefly blank is not', () async {
+    expect(await _run(blankReads: 1), isEmpty);
+  });
+
+  test('NEW-02: a blank screen after Back is not', () {
+    final blank = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+      'packageName': _app,
+      'nodes': <Object?>[],
+    });
+    final bugs = OracleRunner().evaluate(
+      before: blank,
+      after: blank,
+      lastAction: const ProposedAction(
+        actionType: ExplorerActionType.global,
+        globalActionCode: 1,
+        reason: 'back',
+      ),
+      lastResult: null,
+      targetPackage: _app,
+      recentSteps: const <String>[],
+      reportedFingerprints: <String>{},
+    );
+    expect(bugs, isEmpty);
+  });
+
+  test('NEW-02: a blank screen at app start is not', () async {
+    expect(await _run(blankReads: 2, startsBlank: true), isEmpty);
+  });
+}

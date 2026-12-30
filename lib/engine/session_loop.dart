@@ -40,6 +40,7 @@ class SessionLoop {
     OracleRunner? oracleRunner,
     ActionRunner? actionRunner,
     this.stepDelay = const Duration(milliseconds: 250),
+    this.blankRecheckDelay = const Duration(seconds: 2),
   }) : safetyGuard = safetyGuard ?? SafetyGuard(),
        explorer = explorer ?? const RuleBasedExplorer(),
        oracleRunner = oracleRunner ?? OracleRunner(),
@@ -51,6 +52,7 @@ class SessionLoop {
   final OracleRunner oracleRunner;
   final ActionRunner actionRunner;
   final Duration stepDelay;
+  final Duration blankRecheckDelay;
 
   final ScreenGraph graph = ScreenGraph();
   final Set<String> _reportedFingerprints = <String>{};
@@ -111,8 +113,19 @@ class SessionLoop {
       }
 
       // 1. Perceive
-      final rawScreen = await nativeBridge.getScreen();
-      final screen = PerceptionEngine.fromRawSnapshot(rawScreen);
+      var screen = PerceptionEngine.fromRawSnapshot(
+        await nativeBridge.getScreen(),
+      );
+      // A blank screen only counts if it is still blank a moment later.
+      if (screen.traits.isBlank &&
+          screen.packageName == targetPackage &&
+          previousAction != null &&
+          previousAction.actionType != ExplorerActionType.global) {
+        await Future<void>.delayed(blankRecheckDelay);
+        screen = PerceptionEngine.fromRawSnapshot(
+          await nativeBridge.getScreen(),
+        );
+      }
       callbacks.onScreenChanged?.call(screen.title);
 
       // If we left the target app (e.g., crash dropped to Launcher or opened another app)
@@ -178,6 +191,9 @@ class SessionLoop {
         await nativeBridge.launchApp(targetPackage);
         await Future<void>.delayed(const Duration(milliseconds: 900));
         backInRow = 0;
+        // The next screen is an app start, not the result of an action.
+        previousAction = null;
+        previousResult = null;
         continue;
       }
 

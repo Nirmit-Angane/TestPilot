@@ -96,7 +96,11 @@ class OracleRunner {
     }
 
     // 3. Blank screen oracle (non-secure screen with 0 visible elements).
-    if (targetPackage.isNotEmpty &&
+    // Not after Back or app start (no last action): those are blank while
+    // Android redraws. SessionLoop has already waited and looked again.
+    if (lastAction != null &&
+        lastAction.actionType != ExplorerActionType.global &&
+        targetPackage.isNotEmpty &&
         after.packageName == targetPackage &&
         after.traits.isBlank &&
         !after.secure) {
