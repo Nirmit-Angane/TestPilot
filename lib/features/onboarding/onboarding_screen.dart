@@ -48,7 +48,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       glowColor: Color(0x293DBE7A), // rgba(61,190,122,.16)
       title: 'Private and offline',
       body:
-          'All AI runs right on your phone. Your app, test accounts, recordings, and logs never leave your device.',
+          'AI runs on your phone. If you turn on cloud AI, screen text is sent to that service.',
       ctaLabel: 'Get started',
       showSkip: false,
     ),
@@ -146,7 +146,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           art: OnboardingSlideThreeArt(),
                           title: 'Private and offline',
                           body:
-                              'All AI runs right on your phone. Your app, test accounts, recordings, and logs never leave your device.',
+                              'AI runs on your phone. If you turn on cloud AI, screen text is sent to that service.',
                         ),
                       ],
                     ),

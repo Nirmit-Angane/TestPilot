@@ -162,7 +162,7 @@ class _OnboardingSlideThreeArtState extends State<OnboardingSlideThreeArt>
                           ],
                         ),
                         child: Text(
-                          'AIR-GAPPED · 0 B SENT',
+                          'AI ON YOUR PHONE',
                           style: GoogleFonts.jetBrainsMono(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w600,

@@ -113,7 +113,7 @@ void main() {
       // Slide 3: 04._onboarding_slide_3 (no Skip button)
       expect(find.text('03 / 03'), findsOneWidget);
       expect(find.text('Skip'), findsNothing);
-      expect(find.text('AIR-GAPPED · 0 B SENT'), findsOneWidget);
+      expect(find.text('AI ON YOUR PHONE'), findsOneWidget);
       expect(find.text('OFFLINE'), findsOneWidget);
       expect(find.text('On-device AI active'), findsOneWidget);
       expect(find.text('Stays on phone'), findsOneWidget);

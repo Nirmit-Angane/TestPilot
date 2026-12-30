@@ -561,7 +561,7 @@ class SettingsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'Stored in Android Keystore (flutter_secure_storage). Used seamlessly when the on-device model is unavailable, loses communication, or runs too slow. Accepts Groq (gsk_...) or OpenAI GPT (sk-...) keys.',
+                'Saved encrypted on this phone. Used only when "Use cloud-based AI" is on. Screen text and your goal are then sent to Groq or OpenAI; screenshots are not. Accepts gsk_... or sk-... keys.',
                 style: AppTypography.caption,
               ),
               const SizedBox(height: AppSpacing.md),
