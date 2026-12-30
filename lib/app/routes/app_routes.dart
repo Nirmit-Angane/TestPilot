@@ -33,9 +33,6 @@ abstract final class AppRoutes {
   static const String screenMap = '/screen-map';
   static const String performance = '/performance';
 
-  static const String connectGithub = '/github/connect';
-  static const String githubConnected = '/github/connected';
-
   static const String history = '/history';
   static const String settings = '/settings';
   static const String edgeStates = '/edge-states';

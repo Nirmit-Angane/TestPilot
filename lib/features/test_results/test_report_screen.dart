@@ -11,7 +11,6 @@ import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
-import '../github_integration/github_sheets.dart';
 
 /// 39._test_report and 49._export_report_sheet.
 class TestReportScreen extends StatelessWidget {
@@ -150,13 +149,6 @@ class TestReportScreen extends StatelessWidget {
                     label: 'Export',
                     icon: Icons.ios_share,
                     onPressed: () => _showExportSheet(context),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: TpPrimaryButton(
-                    label: 'File all on GitHub',
-                    onPressed: () => showFileOnGithubSheet(context),
                   ),
                 ),
               ],

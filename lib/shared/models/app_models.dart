@@ -92,7 +92,6 @@ class BugFinding {
     required this.stepsToReproduce,
     this.status = BugStatus.open,
     this.isReproduced = false,
-    this.githubIssueNumber,
   });
 
   final String id;
@@ -115,12 +114,10 @@ class BugFinding {
   final List<String> stepsToReproduce;
   final BugStatus status;
   final bool isReproduced;
-  final int? githubIssueNumber;
 
   BugFinding copyWith({
     BugStatus? status,
     bool? isReproduced,
-    int? githubIssueNumber,
   }) {
     return BugFinding(
       id: id,
@@ -143,7 +140,6 @@ class BugFinding {
       stepsToReproduce: stepsToReproduce,
       status: status ?? this.status,
       isReproduced: isReproduced ?? this.isReproduced,
-      githubIssueNumber: githubIssueNumber ?? this.githubIssueNumber,
     );
   }
 }

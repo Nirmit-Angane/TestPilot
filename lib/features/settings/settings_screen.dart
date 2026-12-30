@@ -20,7 +20,7 @@ import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 import '../ai_planner/services/groq_ai_provider.dart';
 
-/// 55._settings — Account, testing defaults, AI, GitHub, privacy, and about.
+/// 55._settings — Account, testing defaults, AI, privacy, and about.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -186,22 +186,6 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Connections', style: AppTypography.titleSm),
-            const SizedBox(height: AppSpacing.sm),
-            TpCard(
-              child: _SettingsTile(
-                label: 'GitHub',
-                trailingText: state.githubConnected.value
-                    ? 'Connected'
-                    : 'Not connected',
-                onTap: () => Get.toNamed<void>(
-                  state.githubConnected.value
-                      ? AppRoutes.githubConnected
-                      : AppRoutes.connectGithub,
-                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),

@@ -235,7 +235,7 @@ TestPilot/
 │   │   └── safety/                               # CredentialMasker & redaction rules
 │   └── features/                                 # Splash, Auth, Permissions, AI Setup, APK Manager,
 │                                                 # Test Config, AI Planner, Live Monitor, Overlay,
-│                                                 # Results, Bug Replay, Reports & GitHub Filing
+│                                                 # Results, Bug Replay, Reports
 ├── android/app/src/main/kotlin/com/smoothoperator/testpilot/
 │   ├── MainActivity.kt                           # Platform channels & MediaProjection flow
 │   ├── NativeBridgeHandler.kt                    # MethodChannel & EventChannel router

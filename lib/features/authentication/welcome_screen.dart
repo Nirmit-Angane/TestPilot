@@ -87,7 +87,7 @@ class WelcomeScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Center(
               child: Text(
-                'An account keeps your settings and GitHub connection if you change phones.',
+                'An account keeps your settings if you change phones.',
                 textAlign: TextAlign.center,
                 style: AppTypography.caption,
               ),

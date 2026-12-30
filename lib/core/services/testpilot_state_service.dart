@@ -112,13 +112,6 @@ class TestPilotStateService extends GetxService {
   final RxBool replayRunning = false.obs;
   final RxBool replayReproduced = false.obs;
 
-  // GitHub integration state (50–53)
-  final RxBool githubConnected = false.obs;
-  final RxString githubUsername = ''.obs;
-  final RxList<String> githubRepos = <String>[].obs;
-  final RxString selectedGithubRepo = ''.obs;
-  final RxInt nextGithubIssueNumber = 1.obs;
-
   // Real executed & persisted runs (empty until user runs a test)
   final RxList<TestRunRecord> testRuns = <TestRunRecord>[].obs;
   final RxMap<String, TestSession> sessionsById = <String, TestSession>{}.obs;
@@ -560,42 +553,6 @@ class TestPilotStateService extends GetxService {
       statusLabel: run.statusLabel,
       endReason: run.endReason,
     );
-  }
-
-  int fileBugOnGithub(String bugId) {
-    final issueNum = nextGithubIssueNumber.value;
-    nextGithubIssueNumber.value = issueNum + 1;
-    final runIdx = testRuns.indexWhere(
-      (TestRunRecord r) => r.id == selectedRunId.value,
-    );
-    if (runIdx != -1) {
-      final run = testRuns[runIdx];
-      final updatedBugs = run.bugs
-          .map(
-            (BugFinding b) =>
-                b.id == bugId ? b.copyWith(githubIssueNumber: issueNum) : b,
-          )
-          .toList();
-      testRuns[runIdx] = TestRunRecord(
-        id: run.id,
-        app: run.app,
-        dateLabel: run.dateLabel,
-        dateGroup: run.dateGroup,
-        modeLabel: run.modeLabel,
-        goal: run.goal,
-        durationLabel: run.durationLabel,
-        stepsCompleted: run.stepsCompleted,
-        totalSteps: run.totalSteps,
-        screensFound: run.screensFound,
-        bugs: updatedBugs,
-        possibleBugs: run.possibleBugs,
-        steps: run.steps,
-        blockedMessage: run.blockedMessage,
-        statusLabel: run.statusLabel,
-        endReason: run.endReason,
-      );
-    }
-    return issueNum;
   }
 
   Future<void> clearHistory() async {

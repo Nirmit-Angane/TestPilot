@@ -15,7 +15,6 @@ import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
-import '../github_integration/github_sheets.dart';
 
 /// 40._bug_detail and 41._bug_detail_reproduced.
 class BugDetailScreen extends StatelessWidget {
@@ -64,15 +63,6 @@ class BugDetailScreen extends StatelessWidget {
                   label: 'Repro steps',
                   icon: Icons.checklist_rtl,
                   onPressed: () => Get.toNamed<void>(AppRoutes.replay),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: TpPrimaryButton(
-                  label: bug.githubIssueNumber != null
-                      ? 'Filed #${bug.githubIssueNumber}'
-                      : 'File on GitHub',
-                  onPressed: () => showFileOnGithubSheet(context, bug: bug),
                 ),
               ),
             ],

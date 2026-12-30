@@ -11,7 +11,6 @@ import '../../features/authentication/verify_email_screen.dart';
 import '../../features/authentication/welcome_screen.dart';
 import '../../features/bug_management/bug_detail_screen.dart';
 import '../../features/bug_management/replay_screen.dart';
-import '../../features/github_integration/github_screens.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/home/views/home_view.dart';
 import '../../features/live_monitoring/views/live_monitoring_screen.dart';
@@ -147,14 +146,6 @@ abstract final class AppPages {
     GetPage<dynamic>(
       name: AppRoutes.performance,
       page: () => const PerformanceScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.connectGithub,
-      page: () => const ConnectGithubScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.githubConnected,
-      page: () => const GithubConnectedScreen(),
     ),
     GetPage<dynamic>(
       name: AppRoutes.history,
