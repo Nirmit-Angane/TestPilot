@@ -124,7 +124,11 @@ class ScreenSnapshot {
     required this.elements,
     required this.traits,
     this.imeTop,
-  });
+    List<ElementRef>? allElements,
+  }) : allElements = allElements ?? elements;
+
+  /// Every parsed node. [elements] is capped, which can drop a button's words.
+  final List<ElementRef> allElements;
 
   final int timestampMs;
   final String packageName;
@@ -145,7 +149,7 @@ class ScreenSnapshot {
   String? textUnderPoint(double x, double y) {
     bool tappable(ElementRef e) =>
         e.clickable || e.longClickable || e.checkable || e.editable;
-    final hits = elements.where((ElementRef e) {
+    final hits = allElements.where((ElementRef e) {
       final b = e.bounds;
       return x >= b.left && x < b.right && y >= b.top && y < b.bottom;
     }).toList();
@@ -162,7 +166,7 @@ class ScreenSnapshot {
     if (targets.isNotEmpty) {
       final t = targets.first.bounds;
       hits.addAll(
-        elements.where(
+        allElements.where(
           (ElementRef e) =>
               e.bounds.left >= t.left &&
               e.bounds.top >= t.top &&

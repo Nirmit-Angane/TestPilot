@@ -112,6 +112,7 @@ class PerceptionEngine {
       signature: signature,
       features: features,
       elements: kept,
+      allElements: parsed,
       traits: traits,
     );
   }
@@ -250,7 +251,9 @@ class PerceptionEngine {
 
   static String _truncate(String value, int maxLen) {
     if (value.length <= maxLen) return value;
-    return value.substring(0, maxLen);
+    // Cut between words: half an email or password would get past the masker.
+    final space = value.lastIndexOf(' ', maxLen);
+    return value.substring(0, space > 0 ? space : maxLen);
   }
 
   static String _fnv1aHex(String input) {

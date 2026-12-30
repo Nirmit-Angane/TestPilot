@@ -53,7 +53,7 @@ class TestReportScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               const TpPrivacyNote(
                 message:
-                    'Your test email and password are hidden in the report text. Screenshots and videos can still show them.',
+                    'Your test email and password are hidden in the report text. Screenshots and videos can still show them, and so can tests saved by an older version.',
                 backgroundColor: AppColors.surface2,
               ),
               const SizedBox(height: AppSpacing.lg),

@@ -115,6 +115,7 @@ class SessionLoop {
     final recentStepDescriptions = <String>[];
     var backInRow = 0;
     int? untappedAtRestart;
+    var failedLaunches = 0;
     var ranOutOfThings = false;
 
     for (var stepIndex = 1; stepIndex <= maxSteps; stepIndex++) {
@@ -207,8 +208,15 @@ class SessionLoop {
         if (weCausedIt && wasInTarget) {
           graph.nodeFor(previousScreen!.signature)?.backLeavesApp = true;
         }
-        await _launchAndWait(targetPackage);
+        // ponytail: three launches that never come up end the run.
+        failedLaunches =
+            await _launchAndWait(targetPackage) ? 0 : failedLaunches + 1;
+        if (failedLaunches >= 3) {
+          callbacks.onStatusChanged?.call('Stopped');
+          break;
+        }
         backInRow = 0;
+        previousScreen = null;
         // The next screen is an app start, not the result of an action.
         previousAction = null;
         previousResult = null;
@@ -500,16 +508,18 @@ class SessionLoop {
   /// Opens the app, then waits until it has drawn something. Acting on a slow
   /// app before it has a window (Back, above all) makes Android report an ANR.
   /// Gives up after about 20 seconds, so a truly blank app is still tested.
-  Future<void> _launchAndWait(String targetPackage, {bool fresh = false}) async {
+  /// False if the app never showed up.
+  Future<bool> _launchAndWait(String targetPackage, {bool fresh = false}) async {
     await nativeBridge.launchApp(targetPackage, fresh: fresh);
     await Future<void>.delayed(const Duration(milliseconds: 900));
     for (var i = 0; i < 38; i++) {
-      if (_stopped) return;
+      if (_stopped) return true;
       final raw = await nativeBridge.getScreen();
       final nodes = raw['nodes'] as List<Object?>? ?? const <Object?>[];
-      if (raw['packageName'] == targetPackage && nodes.isNotEmpty) return;
+      if (raw['packageName'] == targetPackage && nodes.isNotEmpty) return true;
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
+    return false;
   }
 
   Future<String?> _tryCaptureScreenshot() async {
