@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../app/routes/app_routes.dart';
 import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -11,13 +12,40 @@ import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 
 /// 15._permissions_accessibility — Guided Accessibility permission screen.
-class PermissionAccessibilityScreen extends StatelessWidget {
+class PermissionAccessibilityScreen extends StatefulWidget {
   const PermissionAccessibilityScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final state = Get.find<TestPilotStateService>();
+  State<PermissionAccessibilityScreen> createState() =>
+      _PermissionAccessibilityScreenState();
+}
 
+class _PermissionAccessibilityScreenState
+    extends State<PermissionAccessibilityScreen> with WidgetsBindingObserver {
+  final _state = Get.find<TestPilotStateService>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Back from Android Settings: leave only if Android says it is on.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state != AppLifecycleState.resumed) return;
+    await _state.refreshPermissions();
+    if (mounted && _state.accessibilityEnabled.value) Get.back<void>();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return TpScaffold(
       showBack: true,
       title: 'Read and tap screens',
@@ -26,22 +54,15 @@ class PermissionAccessibilityScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             TpPrimaryButton(
-              label: 'Open settings',
-              onPressed: () {
-                Get.snackbar(
-                  'Android Accessibility Settings',
-                  'Enable TestPilot under Downloaded apps on your device.',
-                  snackPosition: SnackPosition.BOTTOM,
-                );
-              },
+              label: 'Open Accessibility settings',
+              onPressed: _state.openAccessibilitySettings,
             ),
             const SizedBox(height: AppSpacing.sm),
-            TpSecondaryButton(
-              label: "I've done this",
-              onPressed: () {
-                state.accessibilityEnabled.value = true;
-                Get.back<void>();
-              },
+            TextButton(
+              onPressed: () => Get.toNamed<void>(
+                AppRoutes.permissionRestrictedSettings,
+              ),
+              child: const Text('Blocked by Android?'),
             ),
           ],
         ),
@@ -125,7 +146,7 @@ class PermissionAccessibilityScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          const _GuidedStepRow(step: '1', text: 'Tap Open settings'),
+          const _GuidedStepRow(step: '1', text: 'Tap Open Accessibility settings'),
           const SizedBox(height: AppSpacing.sm),
           const _GuidedStepRow(
             step: '2',

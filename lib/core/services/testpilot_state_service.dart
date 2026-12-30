@@ -182,6 +182,27 @@ class TestPilotStateService extends GetxService {
     }
   }
 
+  /// Reads the real Accessibility switch from Android.
+  Future<void> refreshPermissions() async {
+    try {
+      accessibilityEnabled.value = await nativeBridge.isServiceEnabled();
+    } on NativeBridgeException {
+      accessibilityEnabled.value = false;
+    }
+  }
+
+  Future<void> openAccessibilitySettings() async {
+    try {
+      await nativeBridge.openAccessibilitySettings();
+    } on NativeBridgeException {
+      Get.snackbar(
+        'Could not open settings',
+        'Open Android Settings, then Accessibility.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
+  }
+
   /// Queries Android `PackageManager` for launchable installed apps.
   Future<void> refreshInstalledApps() async {
     isLoadingInstalledApps.value = true;
