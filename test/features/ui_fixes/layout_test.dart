@@ -256,7 +256,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('UI-101: messages are solid and at the top', (tester) async {
+  testWidgets('UI-101: messages are solid and at the bottom', (tester) async {
     _smallPhone(tester);
     await tester.pumpWidget(_app(const Scaffold()));
     tpSnack('Saved', 'Saved as testpilot-report.md inside TestPilot.');
@@ -265,7 +265,7 @@ void main() {
     final bar = tester.widget<GetSnackBar>(find.byType(GetSnackBar));
     expect(bar.barBlur, 0);
     expect(bar.backgroundColor, AppColors.surface3);
-    expect(bar.snackPosition, SnackPosition.TOP);
+    expect(bar.snackPosition, SnackPosition.BOTTOM);
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
