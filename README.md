@@ -37,7 +37,11 @@
 
 ## ⚡ Try It in 2 Minutes
 
-1. **Install the APK** (`build/app/outputs/flutter-apk/app-release.apk`, Android 11+ / `minSdk 30`; signed with the debug keystore for hackathon evaluation).
+1. **Install the APK** (needs Android 11 or newer). Pick the file for your phone:
+   - `app-arm64-v8a-release.apk`: most phones.
+   - `app-armeabi-v7a-release.apk`: old 32-bit phones. The on-device AI does not run on these.
+
+   If Play Protect blocks the app, turn on USB debugging and install from a computer: `adb install app-arm64-v8a-release.apk`.
 2. **Continue without an account** — accounts are optional, and all testing, SQLite persistence, and reports run locally on the phone.
 3. **Grant permissions (Step 1 of 2):** enable **TestPilot Accessibility Service** (and allow screen recording when prompted for bug video clips).
 4. **AI Model Setup (Step 2 of 2):** download **Gemma 4 E2B** (~2.5 GB, requires `>= 4 GB` free) from the public R2 manifest (`https://pub-0e006ef62eec4536a8a0a27dce517ace.r2.dev/manifest.json`), pre-stage via `adb push`, or tap **Continue in rules-only mode**.
