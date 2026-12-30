@@ -17,6 +17,11 @@ class ReportGenerator {
   /// Reports are shared, so they never carry a private path.
   static String _fileName(String path) => path.split(RegExp(r'[/\\]')).last;
 
+  /// The app counts every one of these as a bug, so the total comes first.
+  static String _bugCount(TestSummary s) =>
+      '${s.confirmedBugs + s.suspectedBugs} '
+      '(${s.confirmedBugs} confirmed, ${s.suspectedBugs} not yet confirmed)';
+
   /// Generates a complete 19-section Markdown QA report for [session].
   static String generateMarkdown(TestSession session) {
     final summary = session.summary;
@@ -60,7 +65,12 @@ class ReportGenerator {
       ..writeln('- **Package Name:** `${session.app.packageName}`')
       ..writeln('- **Version:** ${session.app.versionName}')
       ..writeln('- **Min SDK:** ${session.app.minSdk > 0 ? 'API ${session.app.minSdk}' : 'Not resolved'}')
-      ..writeln('- **APK Size:** ${session.app.formattedSize}')
+      // Installed apps come without a file, so there is no size to show.
+      ..write(
+        session.app.fileSizeBytes > 0
+            ? '- **APK Size:** ${session.app.formattedSize}\n'
+            : '',
+      )
       ..writeln()
       ..writeln('## 3. Testing Objective')
       ..writeln(session.objective.isEmpty ? '_No objective provided._' : session.objective)
@@ -80,9 +90,7 @@ class ReportGenerator {
       ..writeln('| Failed Test Cases | ${summary.failedCases} |')
       ..writeln('| Skipped / Not Executed | ${summary.skippedCases + summary.notExecutedCases} |')
       ..writeln('| Executed Steps | ${summary.totalSteps} |')
-      ..writeln('| Bugs | ${session.bugs.length} |')
-      ..writeln('| Confirmed Bugs | ${summary.confirmedBugs} |')
-      ..writeln('| Suspected Issues | ${summary.suspectedBugs} |')
+      ..writeln('| Bugs | ${_bugCount(summary)} |')
       ..writeln('| Accessibility Findings | ${summary.a11yIssues} |')
       ..writeln('| Screens Visited | ${summary.screensVisited} |')
       ..writeln('| Duration (s) | ${summary.durationSeconds} |')
@@ -193,8 +201,8 @@ class ReportGenerator {
       ..writeln()
       ..writeln('## 13. Final Summary')
       ..writeln(
-        'Session `${session.id}` completed with **${summary.confirmedBugs} confirmed bug(s)**, '
-        '**${summary.suspectedBugs} suspected issue(s)**, and **${summary.totalSteps} executed step(s)** '
+        'Session `${session.id}` completed with **bugs: ${_bugCount(summary)}** '
+        'and **${summary.totalSteps} executed step(s)** '
         'across **${summary.screensVisited} screen(s)**.',
       );
 
@@ -318,9 +326,7 @@ class ReportGenerator {
                 '${summary.notExecutedCases + summary.skippedCases}',
               ],
               <String>['Executed Steps', '${summary.totalSteps}'],
-              <String>['Bugs', '${session.bugs.length}'],
-              <String>['Confirmed Bugs', '${summary.confirmedBugs}'],
-              <String>['Suspected Issues', '${summary.suspectedBugs}'],
+              <String>['Bugs', _bugCount(summary)],
               <String>['Screens Visited', '${summary.screensVisited}'],
             ],
           ),

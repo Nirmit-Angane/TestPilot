@@ -316,17 +316,12 @@ class TestPilotStateService extends GetxService {
         : (isYesterday ? 'Yesterday' : '${started.month}/${started.day}');
     final dateLabel = sameDay ? 'Today $hh:$mm' : '$dateGroup $hh:$mm';
 
-    final ended = session.endedAt ?? DateTime.now();
-    final totalSec = ended.difference(started).inSeconds.clamp(0, 86400);
+    // The same numbers as the saved and shared report.
+    final summary = session.summary;
+    final totalSec = summary.durationSeconds;
     final mins = totalSec ~/ 60;
     final secs = totalSec % 60;
     final durationLabel = mins > 0 ? '$mins min $secs s' : '$secs s';
-
-    final distinctScreens = session.steps
-        .map((TestStep s) => s.screenName.trim())
-        .where((String s) => s.isNotEmpty && s != '—' && s != 'TestPilot')
-        .toSet()
-        .length;
 
     final mappedBugs = session.bugs.map((BugReport b) {
       final sev = switch (b.severity.toLowerCase()) {
@@ -424,7 +419,7 @@ class TestPilotStateService extends GetxService {
       durationLabel: durationLabel,
       stepsCompleted: session.steps.length,
       totalSteps: session.depth.maxSteps,
-      screensFound: distinctScreens,
+      screensFound: summary.screensVisited,
       bugs: mappedBugs,
       possibleBugs: const <PossibleBugFinding>[],
       steps: mappedSteps,

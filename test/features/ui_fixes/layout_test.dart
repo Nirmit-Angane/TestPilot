@@ -13,6 +13,7 @@ import 'package:testpilot/features/ai_setup/ai_model_setup_screen.dart';
 import 'package:testpilot/features/ai_setup/services/model_manager_service.dart';
 import 'package:testpilot/features/history/history_screen.dart';
 import 'package:testpilot/features/home/views/home_view.dart';
+import 'package:testpilot/features/reports/services/report_generator.dart';
 import 'package:testpilot/features/test_results/test_report_screen.dart';
 import 'package:testpilot/core/theme/app_colors.dart';
 import 'package:testpilot/core/theme/app_theme.dart';
@@ -215,6 +216,17 @@ void main() {
     );
     expect(find.text('FrameLayout screen detected'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('UI-109: report and app agree on the counts; no 0 B line', () {
+    final state = _stateWithRun('completed');
+    final session = state.sessionForRun('s1')!;
+    final run = state.testRuns.single;
+    final report = ReportGenerator.generateMarkdown(session);
+    expect(report, contains('| Bugs | ${run.bugCount} (0 confirmed, 0 not'));
+    expect(report, contains('| Screens Visited | ${run.screensFound} |'));
+    expect(report, isNot(contains('APK Size')));
+    expect(report, isNot(contains('Suspected')));
   });
 
   testWidgets('UI-101: messages are solid and at the top', (tester) async {
