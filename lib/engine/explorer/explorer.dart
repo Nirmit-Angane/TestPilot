@@ -14,7 +14,11 @@ class ProposedAction {
     this.text,
     this.direction,
     this.globalActionCode,
+    this.isRetry = false,
   });
+
+  /// A second tap on a button, to submit a long value.
+  final bool isRetry;
 
   final ExplorerActionType actionType;
   final String reason;
@@ -91,7 +95,7 @@ class RuleBasedExplorer {
     required String targetPackage,
     int backCountInRow = 0,
   }) {
-    final graphNode = graph.nodes[screen.signature];
+    final graphNode = graph.nodeFor(screen.signature);
 
     // 1. Handle system crash / ANR / permission dialogs first.
     if (screen.traits.isCrashDialog || screen.traits.isAnrDialog) {
@@ -152,11 +156,13 @@ class RuleBasedExplorer {
       if (!el.editable || !el.enabled) continue;
       final state = graphNode?.elements[el.key];
       if (state == null || !state.tried) {
-        final input = inputFactory.nextInputFor(el, attempt: state?.triedCount ?? 0);
+        final field = graph.fieldAsFirstSeen(screen, el);
+        final input = inputFactory.nextInputFor(field);
         if (input.isNotEmpty) {
+          graph.markFilled(screen, el);
           return ProposedAction(
             actionType: ExplorerActionType.type,
-            element: el,
+            element: field,
             text: input,
             reason: 'Populate editable form field',
           );
@@ -174,14 +180,43 @@ class RuleBasedExplorer {
       return state == null || (!state.tried && !state.dangerous);
     }).toList();
 
+    candidates.sort((ElementRef a, ElementRef b) {
+      return _scoreElement(b).compareTo(_scoreElement(a));
+    });
+
+    // Once the normal values were submitted, and before wandering off, try one
+    // long value per field and let the submit buttons be tapped again.
+    if (inputFactory.includeEdgeCases &&
+        (candidates.isEmpty || !_isSubmit(candidates.first))) {
+      for (final el in screen.elements) {
+        if (!el.editable || !el.enabled) continue;
+        if (graphNode?.elements[el.key]?.dangerous ?? false) continue;
+        final field = graph.fieldAsFirstSeen(screen, el);
+        final value = inputFactory.longInputFor(field);
+        if (value.isEmpty || !graph.takeLongTurn(screen, el)) continue;
+        for (final button in screen.elements) {
+          final state = graphNode?.elements[button.key];
+          if (button.editable || !_isSubmit(button) || state == null) continue;
+          if (state.tried && !state.dangerous) {
+            state.triedCount = 0;
+            state.reopened = true;
+          }
+        }
+        return ProposedAction(
+          actionType: ExplorerActionType.type,
+          element: field,
+          text: value,
+          reason: 'Try one long value in this field',
+        );
+      }
+    }
+
     if (candidates.isNotEmpty) {
-      candidates.sort((ElementRef a, ElementRef b) {
-        return _scoreElement(b).compareTo(_scoreElement(a));
-      });
       final best = candidates.first;
       return ProposedAction(
         actionType: ExplorerActionType.tap,
         element: best,
+        isRetry: graphNode?.elements[best.key]?.reopened ?? false,
         reason: 'Explore untried interactive control',
       );
     }
@@ -201,7 +236,9 @@ class RuleBasedExplorer {
     }
 
     // 7. Navigate Back if we haven't exhausted Back yet, otherwise finish.
-    if (backCountInRow < 1 && graph.nodes.length > 1) {
+    if (backCountInRow < 1 &&
+        graph.nodes.length > 1 &&
+        !(graphNode?.backLeavesApp ?? false)) {
       return const ProposedAction(
         actionType: ExplorerActionType.global,
         globalActionCode: globalActionBack,
@@ -215,15 +252,28 @@ class RuleBasedExplorer {
     );
   }
 
+  static const List<String> _submitWords = <String>[
+    'sign in',
+    'sign up',
+    'login',
+    'log in',
+    'continue',
+    'submit',
+    'next',
+    'create',
+    'register',
+    'save',
+  ];
+
+  bool _isSubmit(ElementRef el) {
+    final lower = el.label.toLowerCase();
+    return _submitWords.any(lower.contains);
+  }
+
   int _scoreElement(ElementRef el) {
     final lower = el.label.toLowerCase();
     var score = 10;
-    if (lower.contains('sign in') ||
-        lower.contains('login') ||
-        lower.contains('continue') ||
-        lower.contains('submit') ||
-        lower.contains('next') ||
-        lower.contains('create')) {
+    if (_isSubmit(el)) {
       score += 30;
     }
     if (el.className.toLowerCase().contains('button')) {

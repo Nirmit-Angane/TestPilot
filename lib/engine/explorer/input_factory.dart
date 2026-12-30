@@ -14,6 +14,16 @@ class InputFactory {
   final bool includeEdgeCases;
   final bool includeWrongLogin;
 
+  /// The one over-long value tried after the normal one. Empty for codes.
+  String longInputFor(ElementRef field) {
+    final hint = '${field.label} ${field.hint ?? ''} ${field.resId ?? ''}'
+        .toLowerCase();
+    if (hint.contains('otp') || hint.contains('code')) return '';
+    if (hint.contains('mail')) return '${'a' * 64}@example.com';
+    if (hint.contains('phone') || hint.contains('mobile')) return '9' * 30;
+    return 'A' * 70;
+  }
+
   String nextInputFor(ElementRef field, {int attempt = 0}) {
     final hint = '${field.label} ${field.hint ?? ''} ${field.resId ?? ''}'
         .toLowerCase();

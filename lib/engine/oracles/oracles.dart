@@ -159,6 +159,7 @@ class OracleRunner {
         (targetPackage.isEmpty || before.packageName == targetPackage) &&
         lastAction != null &&
         lastAction.actionType == ExplorerActionType.tap &&
+        !lastAction.isRetry &&
         lastResult != null &&
         lastResult.ok &&
         before.signature == after.signature &&

@@ -52,8 +52,6 @@ class PerceptionEngine {
         resId: resId,
         className: className,
         label: label,
-        hint: hint,
-        contentDesc: contentDesc,
         editable: editable,
         bounds: bounds,
         screenWidth: screenWidth,
@@ -127,7 +125,10 @@ class PerceptionEngine {
     for (final el in elements) {
       final gx = _gridBucket(el.bounds.centerX, screenWidth, 10);
       final gy = _gridBucket(el.bounds.centerY, screenHeight, 20);
-      final stableLabel = _isStableText(el.label) ? el.label.toLowerCase() : '';
+      // A field's label becomes its value once typed, so it never counts.
+      final stableLabel = !el.editable && _isStableText(el.label)
+          ? el.label.toLowerCase()
+          : '';
       final flags =
           '${el.clickable ? 1 : 0}${el.editable ? 1 : 0}${el.scrollable ? 1 : 0}';
       features.add(
@@ -214,8 +215,6 @@ class PerceptionEngine {
     required String? resId,
     required String className,
     required String label,
-    required String? hint,
-    required String? contentDesc,
     required bool editable,
     required NodeBounds bounds,
     required int screenWidth,
@@ -226,11 +225,9 @@ class PerceptionEngine {
     }
     final gx = _gridBucket(bounds.centerX, screenWidth, 10);
     final gy = _gridBucket(bounds.centerY, screenHeight, 20);
-    // Editable fields change `text` after input; anchor key on hint/contentDesc so
-    // typed input doesn't generate a brand-new key and cause repeated typing.
-    final stableAnchor = editable
-        ? (hint ?? contentDesc ?? '').toLowerCase()
-        : label.toLowerCase();
+    // Typing changes a field's text (and on some apps its hint or description),
+    // so a field is known only by its class and place.
+    final stableAnchor = editable ? '' : label.toLowerCase();
     return 'el_${_fnv1aHex('$className|$stableAnchor|$gx,$gy')}';
   }
 

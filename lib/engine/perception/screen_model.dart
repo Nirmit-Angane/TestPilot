@@ -187,6 +187,9 @@ class ElementState {
     this.lastOutcome,
   });
 
+  /// Set when a tried button is put back to be tapped with a long value.
+  bool reopened = false;
+
   int triedCount;
   bool leavesApp;
   bool dangerous;
@@ -213,6 +216,9 @@ class ScreenGraphNode {
   final Set<String> features;
   final int firstStep;
   int visits;
+
+  /// Back from here closed the app, so do not press it again.
+  bool backLeavesApp = false;
   final Map<String, ElementState> elements;
 
   bool get hasUntriedInteractive =>
@@ -238,6 +244,46 @@ class ScreenEdge {
 class ScreenGraph {
   final Map<String, ScreenGraphNode> _nodes = <String, ScreenGraphNode>{};
   final List<ScreenEdge> _edges = <ScreenEdge>[];
+  final Map<String, String> _aliases = <String, String>{};
+  final Map<String, ElementRef> _fields = <String, ElementRef>{};
+  final Set<String> _filled = <String>{};
+  final Set<String> _longTried = <String>{};
+
+  /// The node for [signature], including screens matched by similarity.
+  ScreenGraphNode? nodeFor(String signature) =>
+      _nodes[_aliases[signature] ?? signature];
+
+  String _fieldId(ScreenSnapshot screen, ElementRef el) =>
+      '${screen.title}|${el.key}';
+
+  /// [el] with the name it had when first seen, before anything was typed.
+  ElementRef fieldAsFirstSeen(ScreenSnapshot screen, ElementRef el) {
+    final first = _fields.putIfAbsent(_fieldId(screen, el), () => el);
+    return ElementRef(
+      nodeId: el.nodeId,
+      key: el.key,
+      className: el.className,
+      label: first.label,
+      bounds: el.bounds,
+      resId: el.resId,
+      text: el.text,
+      contentDesc: first.contentDesc,
+      hint: first.hint,
+      clickable: el.clickable,
+      editable: el.editable,
+      enabled: el.enabled,
+      visible: el.visible,
+    );
+  }
+
+  void markFilled(ScreenSnapshot screen, ElementRef el) =>
+      _filled.add(_fieldId(screen, el));
+
+  /// True once per field, and only after it was filled with a normal value.
+  bool takeLongTurn(ScreenSnapshot screen, ElementRef el) {
+    final id = _fieldId(screen, el);
+    return _filled.contains(id) && _longTried.add(id);
+  }
 
   Map<String, ScreenGraphNode> get nodes =>
       Map<String, ScreenGraphNode>.unmodifiable(_nodes);
@@ -255,6 +301,7 @@ class ScreenGraph {
       if (jaccardSimilarity(existing.features, snapshot.features) >= 0.85) {
         existing.visits += 1;
         _mergeElements(existing, snapshot.elements);
+        _aliases[snapshot.signature] = existing.signature;
         return existing;
       }
     }
@@ -278,7 +325,7 @@ class ScreenGraph {
     bool leavesApp = false,
     bool dangerous = false,
   }) {
-    final node = _nodes[screenSignature];
+    final node = nodeFor(screenSignature);
     if (node == null) return;
     final state = node.elements.putIfAbsent(elementKey, ElementState.new);
     state.triedCount += 1;

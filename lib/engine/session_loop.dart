@@ -171,6 +171,9 @@ class SessionLoop {
             );
           }
         }
+        if (weCausedIt && wasInTarget) {
+          graph.nodeFor(previousScreen!.signature)?.backLeavesApp = true;
+        }
         await nativeBridge.launchApp(targetPackage);
         await Future<void>.delayed(const Duration(milliseconds: 900));
         backInRow = 0;
