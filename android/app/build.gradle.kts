@@ -51,7 +51,7 @@ android {
 
     buildTypes {
         release {
-            // Without key.properties this uses the debug key. Do not share that APK.
+            // Without key.properties the build stops, unless allowDebugSigning is passed (see below).
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
         }
@@ -62,6 +62,21 @@ android {
             // Compress native libraries inside the APK so the download is smaller.
             useLegacyPackaging = true
         }
+    }
+}
+
+// Never make a debug-signed release APK by accident.
+// To build one for a size check: flutter build apk --android-project-arg=allowDebugSigning=true
+val allowDebugSigning = providers.gradleProperty("allowDebugSigning").isPresent
+gradle.taskGraph.whenReady {
+    val releaseBuild = allTasks.any {
+        it.project == project && (it.name == "packageRelease" || it.name == "packageReleaseBundle")
+    }
+    if (releaseBuild && !keystorePropertiesFile.exists() && !allowDebugSigning) {
+        throw GradleException(
+            "android/key.properties is missing, so this release would use the debug key. " +
+                "Add your key, or pass --android-project-arg=allowDebugSigning=true for a test build you will not share."
+        )
     }
 }
 
