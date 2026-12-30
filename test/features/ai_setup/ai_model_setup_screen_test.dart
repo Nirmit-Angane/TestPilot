@@ -63,7 +63,10 @@ void main() {
     }
   });
 
-  void mockDeviceFreeBytes(int freeBytes) {
+  void mockDeviceFreeBytes(
+    int freeBytes, {
+    List<String> abis = const <String>['arm64-v8a'],
+  }) {
     messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
       if (call.method == ChannelConstants.methodDeviceInfo) {
         return <String, Object>{
@@ -76,7 +79,7 @@ void main() {
           'sdkInt': 35,
           'release': '15',
           'packageName': 'com.smoothoperator.testpilot',
-          'supportedAbis': <String>['arm64-v8a'],
+          'supportedAbis': abis,
           'minSdk': 30,
           'targetSdk': 35,
           'freeStorageBytes': freeBytes,
@@ -186,6 +189,64 @@ void main() {
     expect(find.text('Download model'), findsNothing);
     expect(find.text('Continue in rules-only mode'), findsOneWidget);
   });
+
+  for (final (abis, supported) in <(List<String>, bool)>[
+    (<String>['armeabi-v7a', 'armeabi'], false),
+    (<String>['x86_64'], true),
+    (<String>[], true),
+  ]) {
+    testWidgets('C.5 model download offered for ABIs $abis: $supported',
+        (WidgetTester tester) async {
+      mockDeviceFreeBytes(8 * 1024 * 1024 * 1024, abis: abis);
+      final dio = Dio();
+      dio.httpClientAdapter = _WidgetMockAdapter((_) async {
+        return ResponseBody.fromString(
+          jsonEncode(<String, dynamic>{
+            'models': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'id': 'decision-llm',
+                'version': '1',
+                'name': 'Gemma 4 E2B (LiteRT-LM)',
+                'url': 'https://cdn.example.test/gemma-4-E2B-it.litertlm',
+                'sizeBytes': 2481831936,
+                'sha256': 'abc123',
+                'runtime': 'litert-lm',
+                'minFreeStorageBytes': 4294967296,
+                'license': 'Apache-2.0',
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      await tester.pumpWidget(
+        TestPilotApp(
+          initialBinding: buildBinding(dio: dio),
+          initialRoute: AppRoutes.aiSetup,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "This phone can't run the on-device AI. TestPilot will use its built-in rules instead.",
+        ),
+        supported ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.text('Download model'),
+        supported ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('Continue in rules-only mode'), findsOneWidget);
+      if (!supported) {
+        // The service refuses too, so no other caller can start the download.
+        final manager = Get.find<ModelManagerService>();
+        expect(await manager.downloadManifestModel(), isFalse);
+        expect(manager.isDownloading.value, isFalse);
+      }
+    });
+  }
 
   testWidgets('C.5 shows Model ready when adb-staged model exists with matching sizeBytes',
       (WidgetTester tester) async {

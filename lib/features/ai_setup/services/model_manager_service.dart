@@ -83,6 +83,10 @@ class ModelManagerService extends GetxService {
   final RxnString stagedModelPath = RxnString();
   final RxInt stagedModelBytes = 0.obs;
   final RxnInt freeStorageBytes = RxnInt();
+  static const String unsupportedDeviceMessage =
+      "This phone can't run the on-device AI. TestPilot will use its built-in rules instead.";
+
+  final RxBool isUnsupportedDevice = false.obs;
   final RxBool isChecking = false.obs;
   final RxBool isFetchingManifest = false.obs;
   final RxBool isDownloading = false.obs;
@@ -278,10 +282,25 @@ class ModelManagerService extends GetxService {
     }
   }
 
+  /// The LiteRT-LM library is 64-bit only. An unknown (empty) ABI list does not block.
+  Future<bool> checkDeviceSupport() async {
+    var abis = const <String>[];
+    try {
+      abis = (await _nativeBridge?.deviceInfo())?.supportedAbis ?? abis;
+    } catch (_) {
+      // Unknown device: do not block.
+    }
+    isUnsupportedDevice.value = abis.isNotEmpty &&
+        !abis.contains('arm64-v8a') &&
+        !abis.contains('x86_64');
+    return !isUnsupportedDevice.value;
+  }
+
   /// Runs the initial screen setup check (C.5):
   /// 1) Check `<externalFilesDir>/models/gemma-4-E2B-it.litertlm` first.
   /// 2) If not present with matching `sizeBytes`, GET `MODEL_MANIFEST_URL`.
   Future<void> initializeSetup({int? reportedFreeBytes}) async {
+    if (!await checkDeviceSupport()) return;
     await refreshStatus(reportedFreeBytes: reportedFreeBytes);
     if (!hasStagedModel && !isDownloading.value && !isVerifying.value) {
       await fetchRemoteManifest();
@@ -374,6 +393,12 @@ class ModelManagerService extends GetxService {
   /// checks `minFreeStorageBytes`, verifies SHA-256, and loads the model only
   /// after verification succeeds.
   Future<bool> downloadManifestModel() async {
+    // Every model download starts here, so this is the one device check.
+    if (!await checkDeviceSupport()) {
+      downloadError.value = unsupportedDeviceMessage;
+      statusMessage.value = unsupportedDeviceMessage;
+      return false;
+    }
     downloadError.value = null;
 
     var entry = remoteManifestModel.value;

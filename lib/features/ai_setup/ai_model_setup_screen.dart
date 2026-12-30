@@ -86,6 +86,36 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
     const fallbackSpec = OnDeviceModelSpec.gemma4E2b;
 
     return Obx(() {
+      if (_modelManager.isUnsupportedDevice.value) {
+        return TpScaffold(
+          showBack: true,
+          title: 'On-device AI',
+          subtitle: 'Step 2 of 2',
+          bottomBar: TpBottomActionBar(
+            child: TpPrimaryButton(
+              label: 'Continue in rules-only mode',
+              onPressed: () {
+                state.aiModelReady.value = false;
+                Get.offAllNamed<void>(AppRoutes.home);
+              },
+            ),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(AppSpacing.margin),
+            children: <Widget>[
+              TpCard(
+                child: Text(
+                  ModelManagerService.unsupportedDeviceMessage,
+                  style: AppTypography.bodyMd.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
       final ready = _modelManager.hasStagedModel;
       final manifest = _modelManager.remoteManifestModel.value;
       final freeBytes = _modelManager.freeStorageBytes.value;
