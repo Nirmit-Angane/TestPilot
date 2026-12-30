@@ -61,21 +61,27 @@ class HomeView extends StatelessWidget {
                 latestRun: runs.isNotEmpty ? runs.first : null,
               ),
             const SizedBox(height: AppSpacing.xl),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Text('Recent tests', style: AppTypography.titleSm),
-                if (runs.isNotEmpty)
-                  TextButton(
-                    onPressed: () => Get.offAllNamed<void>(AppRoutes.history),
-                    child: Text(
-                      'See all',
-                      style: AppTypography.labelMd.copyWith(
-                        color: AppColors.yellow500,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  Text('Recent tests', style: AppTypography.titleSm),
+                  if (runs.isNotEmpty)
+                    TextButton(
+                      onPressed: () => Get.offAllNamed<void>(AppRoutes.history),
+                      child: Text(
+                        'See all',
+                        style: AppTypography.labelMd.copyWith(
+                          color: AppColors.yellow500,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             if (runs.isEmpty)
@@ -346,12 +352,18 @@ class _LastTestSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Text('Last test · ${run.dateLabel}', style: AppTypography.labelMd),
-              TpStatusBadge(label: resultLabel, color: resultColor),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: <Widget>[
+                Text('Last test · ${run.dateLabel}', style: AppTypography.labelMd),
+                TpStatusBadge(label: resultLabel, color: resultColor),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
@@ -520,11 +532,11 @@ class _RecentRunTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.caption,
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                TpStatusBadge(label: bugText, color: bugColor),
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          TpStatusBadge(label: bugText, color: bugColor),
         ],
       ),
     );

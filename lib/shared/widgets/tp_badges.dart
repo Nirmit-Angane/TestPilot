@@ -48,9 +48,11 @@ class TpStatusBadge extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: AppTypography.labelMd.copyWith(color: color),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTypography.labelMd.copyWith(color: color),
+            ),
           ),
         ],
       ),

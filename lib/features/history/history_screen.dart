@@ -105,12 +105,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: <Widget>[
-                            Text(run.dateLabel, style: AppTypography.caption),
-                            TpStatusBadge(label: bugText, color: bugColor),
-                          ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.xs,
+                            children: <Widget>[
+                              Text(run.dateLabel, style: AppTypography.caption),
+                              TpStatusBadge(label: bugText, color: bugColor),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(

@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/core/constants/channel_constants.dart';
+import 'package:testpilot/core/models/qa_models.dart';
+import 'package:testpilot/core/services/native_bridge_service.dart';
+import 'package:testpilot/core/services/storage_service.dart';
+import 'package:testpilot/core/services/testpilot_state_service.dart';
+import 'package:testpilot/features/history/history_screen.dart';
+import 'package:testpilot/features/home/views/home_view.dart';
 import 'package:testpilot/core/theme/app_colors.dart';
 import 'package:testpilot/core/theme/app_theme.dart';
 import 'package:testpilot/shared/widgets/tp_buttons.dart';
@@ -18,6 +27,53 @@ void _smallPhone(WidgetTester tester) {
 
 Widget _app(Widget home) => GetMaterialApp(theme: AppTheme.dark, home: home);
 
+/// A state with one finished run of a long-named app.
+TestPilotStateService _stateWithRun(String status) {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final state = Get.put(
+    TestPilotStateService(
+      nativeBridge: Get.put(NativeBridgeService()),
+      storageService: StorageService(),
+    ),
+  );
+  state.upsertRunFromSession(
+    TestSession(
+      id: 's1',
+      app: const ApkMetadata(
+        filePath: '',
+        fileSizeBytes: 0,
+        appName: 'BuggyShop Deluxe',
+        packageName: 'com.example.buggyshop',
+        versionName: '1.0.3',
+        versionCode: 3,
+        minSdk: 30,
+        isInstalled: true,
+      ),
+      objective: 'Test signup and form validation',
+      depth: TestDepth.quick,
+      categories: const <TestCategory>[],
+      environment: '',
+      status: status,
+      startedAt: DateTime.now(),
+      scenarios: const <TestScenario>[],
+      steps: const <TestStep>[
+        TestStep(
+          id: '1',
+          sessionId: 's1',
+          stepNumber: 10,
+          action: 'android.widget.FrameLayout screen detected',
+          screenName: 'com.example.buggyshop.CreateAccountConfirmationActivity',
+          timestampSeconds: 25,
+          status: 'passed',
+        ),
+      ],
+      bugs: const <BugReport>[],
+      evidence: const <TestEvidence>[],
+    ),
+  );
+  return state;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
@@ -25,6 +81,11 @@ void main() {
   setUp(() {
     Get.reset();
     Get.testMode = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel(ChannelConstants.nativeMethodChannel),
+          (MethodCall call) async => null,
+        );
   });
   tearDown(Get.reset);
 
@@ -73,6 +134,25 @@ void main() {
     );
     expect((ink.decoration! as ShapeDecoration).color, AppColors.yellow500);
   });
+
+  for (final (name, screen) in <(String, Widget)>[
+    ('Home', const HomeView()),
+    ('History', const HistoryScreen()),
+  ]) {
+    testWidgets('UI-105: $name fits 320 dp at text scale 2.0', (tester) async {
+      _smallPhone(tester);
+      // 'Did not run' is the longest result badge.
+      _stateWithRun('not_run').hasActiveTest.value = false;
+      await tester.pumpWidget(_app(screen));
+      await tester.pumpAndSettle();
+      // Scroll so that lazy list items are laid out too.
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('UI-101: messages are solid and at the top', (tester) async {
     _smallPhone(tester);
