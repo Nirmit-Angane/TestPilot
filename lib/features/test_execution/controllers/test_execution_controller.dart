@@ -752,6 +752,8 @@ class TestExecutionController extends GetxController {
       aiObservations: _masker.maskAll(aiObservations),
       isDemoMode: base.isDemoMode,
     );
+    // Demo results are made up: never save them or show them as a run.
+    if (base.isDemoMode) return;
     try {
       await database.saveSession(_activeSession!);
     } catch (_) {

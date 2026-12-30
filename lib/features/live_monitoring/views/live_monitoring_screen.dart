@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -278,6 +279,8 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                       onPressed: () => _exec.retry?.call(),
                     ),
                     const SizedBox(height: AppSpacing.sm),
+                    // Demo Mode makes up a crash, so debug builds only.
+                    if (kDebugMode)
                     TpSecondaryButton(
                       label: 'Run clearly labelled Demo Mode',
                       icon: Icons.science_outlined,

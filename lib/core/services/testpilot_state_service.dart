@@ -177,7 +177,10 @@ class TestPilotStateService extends GetxService {
   /// Loads real user-executed sessions persisted in SQLite on startup.
   Future<void> loadPersistedRuns() async {
     try {
-      final sessions = await _database.loadAllSessions();
+      // Older builds saved demo runs; do not show them.
+      final sessions = (await _database.loadAllSessions())
+          .where((TestSession s) => !s.isDemoMode)
+          .toList();
       if (sessions.isEmpty) return;
 
       final records = <TestRunRecord>[];

@@ -5,10 +5,13 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:testpilot/core/constants/channel_constants.dart';
+import 'package:testpilot/core/database/testpilot_database.dart';
+import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/core/services/storage_service.dart';
 import 'package:testpilot/core/services/testpilot_state_service.dart';
 import 'package:testpilot/features/test_creation/new_test_setup_screen.dart';
+import 'package:testpilot/features/test_execution/controllers/test_execution_controller.dart';
 import 'package:testpilot/shared/models/app_models.dart';
 
 const _app = TargetApp(
@@ -28,6 +31,24 @@ TestPilotStateService _putState() {
     permanent: true,
   );
 }
+
+class _RecordingDb extends TestPilotDatabase {
+  int saves = 0;
+
+  @override
+  Future<void> saveSession(TestSession session) async => saves += 1;
+}
+
+const _apk = ApkMetadata(
+  filePath: '',
+  fileSizeBytes: 0,
+  appName: 'Shop',
+  packageName: 'com.example.shop',
+  versionName: '1.0',
+  versionCode: 1,
+  minSdk: 30,
+  isInstalled: true,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -80,5 +101,27 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(start().onPressed, isNull);
+  });
+
+  test('B: a demo result is never saved or listed', () async {
+    final state = _putState();
+    final db = _RecordingDb();
+    final exec = TestExecutionController(
+      nativeBridge: Get.find<NativeBridgeService>(),
+      database: db,
+    );
+
+    await exec.startDemoSession(
+      app: _apk,
+      objective: 'x',
+      depth: TestDepth.quick,
+      categories: const <TestCategory>[],
+      scenarios: const <TestScenario>[],
+    );
+
+    expect(exec.bugs, isNotEmpty);
+    expect(db.saves, 0);
+    expect(state.testRuns, isEmpty);
+    exec.onClose();
   });
 }
