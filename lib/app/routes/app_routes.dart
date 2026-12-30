@@ -26,9 +26,6 @@ abstract final class AppRoutes {
   static const String bugDetail = '/bug-detail';
   static const String videoClip = '/video-clip';
   static const String replay = '/replay';
-  static const String possibleBug = '/possible-bug';
-  static const String screenMap = '/screen-map';
-  static const String performance = '/performance';
 
   static const String history = '/history';
   static const String settings = '/settings';

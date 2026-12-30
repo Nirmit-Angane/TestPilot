@@ -23,7 +23,6 @@ import '../../features/test_creation/choose_app_screen.dart';
 import '../../features/test_creation/new_test_setup_screen.dart';
 import '../../features/test_creation/test_account_screen.dart';
 import '../../features/test_overlay/overlay_preview_screen.dart';
-import '../../features/test_results/analytics_screens.dart';
 import '../../features/test_results/test_report_screen.dart';
 import '../../features/video_replay/video_clip_player_screen.dart';
 import 'app_routes.dart';
@@ -116,18 +115,6 @@ abstract final class AppPages {
     GetPage<dynamic>(
       name: AppRoutes.replay,
       page: () => const ReplayScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.possibleBug,
-      page: () => const PossibleBugReviewScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.screenMap,
-      page: () => const ScreenMapScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.performance,
-      page: () => const PerformanceScreen(),
     ),
     GetPage<dynamic>(
       name: AppRoutes.history,

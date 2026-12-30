@@ -270,7 +270,6 @@ class _PossibleTab extends StatelessWidget {
         final item = run.possibleBugs[index];
         return TpCard(
           borderColor: AppColors.sevPossible.withValues(alpha: 0.65),
-          onTap: () => Get.toNamed<void>(AppRoutes.possibleBug),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
