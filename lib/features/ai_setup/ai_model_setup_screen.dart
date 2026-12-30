@@ -206,24 +206,14 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          modelTitle,
-                          style: AppTypography.monoMd.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      TpStatusBadge(
-                        label: badgeLabel,
-                        color: badgeColor,
-                      ),
-                    ],
+                  Text(
+                    modelTitle,
+                    style: AppTypography.monoMd.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
+                  const SizedBox(height: AppSpacing.xs),
+                  TpStatusBadge(label: badgeLabel, color: badgeColor),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     ready ? 'Model ready' : _modelManager.statusMessage.value,
@@ -251,26 +241,23 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
                     ),
                   ],
                   const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Text(
-                        ready
-                            ? '${_formatSizeGb(_modelManager.stagedModelBytes.value)} ready'
-                            : (isDownloading || isPaused)
-                                ? '${_formatSizeGb(dlBytes)} / $targetSizeLabel ($pct%)'
-                                : 'Size: ~$targetSizeLabel · Needs 4 GB free',
-                        style: AppTypography.monoSm,
-                      ),
-                      Text(
-                        freeGbLabel,
-                        style: AppTypography.monoSm.copyWith(
-                          color: storageTooLow
-                              ? AppColors.sevCritical
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+                  // Two lines: side by side they do not fit a small phone.
+                  Text(
+                    ready
+                        ? '${_formatSizeGb(_modelManager.stagedModelBytes.value)} ready'
+                        : (isDownloading || isPaused)
+                            ? '${_formatSizeGb(dlBytes)} / $targetSizeLabel ($pct%)'
+                            : 'Size: ~$targetSizeLabel · Needs 4 GB free',
+                    style: AppTypography.monoSm,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    freeGbLabel,
+                    style: AppTypography.monoSm.copyWith(
+                      color: storageTooLow
+                          ? AppColors.sevCritical
+                          : AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   ClipRRect(

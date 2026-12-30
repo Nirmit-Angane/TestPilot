@@ -9,6 +9,8 @@ import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/core/services/storage_service.dart';
 import 'package:testpilot/core/services/testpilot_state_service.dart';
+import 'package:testpilot/features/ai_setup/ai_model_setup_screen.dart';
+import 'package:testpilot/features/ai_setup/services/model_manager_service.dart';
 import 'package:testpilot/features/history/history_screen.dart';
 import 'package:testpilot/features/home/views/home_view.dart';
 import 'package:testpilot/core/theme/app_colors.dart';
@@ -153,6 +155,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('UI-035: AI setup fits 320 dp at text scale 2.0', (
+    tester,
+  ) async {
+    _smallPhone(tester);
+    _stateWithRun('completed');
+    Get.put(ModelManagerService(nativeBridge: Get.find<NativeBridgeService>()));
+    await tester.pumpWidget(_app(const AiModelSetupScreen()));
+    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 6; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('UI-101: messages are solid and at the top', (tester) async {
     _smallPhone(tester);
