@@ -13,6 +13,7 @@ import '../../shared/widgets/tp_inputs.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 import '../ai_planner/validators/safety_guard.dart';
 import 'test_creation_sheets.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// 23._new_test_setup — Configure goal, step budget, safety guardrails, and rules.
 class NewTestSetupScreen extends StatefulWidget {
@@ -124,10 +125,9 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                 label: 'Start test',
                 onPressed: !canStart ? null : () {
                   if (followGoal && _goalCtrl.text.trim().isEmpty) {
-                    Get.snackbar(
+                    tpSnack(
                       'Goal required',
                       'Describe what to test or switch to Explore everything.',
-                      snackPosition: SnackPosition.BOTTOM,
                     );
                     return;
                   }

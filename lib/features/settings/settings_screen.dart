@@ -21,6 +21,7 @@ import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_confirm.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 import '../ai_planner/services/groq_ai_provider.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// 55._settings — Account, testing defaults, AI, privacy, and about.
 class SettingsScreen extends StatelessWidget {
@@ -86,10 +87,9 @@ class SettingsScreen extends StatelessWidget {
                     await auth.fetchMe();
                     await sync?.pullSettings();
                   } on ApiError catch (e) {
-                    Get.snackbar(
+                    tpSnack(
                       'Account',
                       e.userFriendlyMessage(),
-                      snackPosition: SnackPosition.BOTTOM,
                     );
                   }
                 },
@@ -277,10 +277,9 @@ class SettingsScreen extends StatelessWidget {
     final info = await publicApi.checkForAppUpdate();
     if (!context.mounted) return;
     if (info == null) {
-      Get.snackbar(
+      tpSnack(
         'Update check',
         'Could not reach update server.',
-        snackPosition: SnackPosition.BOTTOM,
       );
       return;
     }
@@ -322,10 +321,9 @@ class SettingsScreen extends StatelessWidget {
     TestPilotStateService state,
   ) async {
     if (state.hasActiveTest.value) {
-      Get.snackbar(
+      tpSnack(
         'A test is running',
         'Stop it before you delete test data.',
-        snackPosition: SnackPosition.BOTTOM,
       );
       return;
     }
@@ -339,10 +337,9 @@ class SettingsScreen extends StatelessWidget {
     );
     if (!ok) return;
     await state.clearHistory();
-    Get.snackbar(
+    tpSnack(
       'Deleted',
       'All local test data deleted.',
-      snackPosition: SnackPosition.BOTTOM,
     );
   }
 
@@ -735,10 +732,9 @@ class _LoggedInAccountCard extends StatelessWidget {
               try {
                 await auth.logout();
               } on ApiError catch (e) {
-                Get.snackbar(
+                tpSnack(
                   'Log out failed',
                   e.userFriendlyMessage(),
-                  snackPosition: SnackPosition.BOTTOM,
                 );
                 return;
               }

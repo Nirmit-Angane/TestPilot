@@ -14,6 +14,7 @@ import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 import '../reports/services/report_generator.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// 39._test_report and 49._export_report_sheet.
 class TestReportScreen extends StatelessWidget {
@@ -25,10 +26,9 @@ class TestReportScreen extends StatelessWidget {
       try {
         await action();
       } catch (_) {
-        Get.snackbar(
+        tpSnack(
           'Export failed',
           'The report could not be exported. Try again.',
-          snackPosition: SnackPosition.BOTTOM,
         );
       }
     }
@@ -72,10 +72,9 @@ class TestReportScreen extends StatelessWidget {
                 icon: Icons.save_alt,
                 onPressed: () => attempt(() async {
                   await ReportGenerator.saveMarkdownFile(session);
-                  Get.snackbar(
+                  tpSnack(
                     'Saved',
                     'Saved as ${ReportGenerator.markdownFileName} inside TestPilot.',
-                    snackPosition: SnackPosition.BOTTOM,
                   );
                 }),
               ),

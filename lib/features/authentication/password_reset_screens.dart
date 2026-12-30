@@ -13,6 +13,7 @@ import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_inputs.dart';
 import '../../shared/widgets/tp_scaffold.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// 12._forgot_password — Request password reset link.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -217,10 +218,9 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
         if (!mounted) return;
         setState(() => _isLoading = false);
         Get.back<void>();
-        Get.snackbar(
+        tpSnack(
           'Password updated',
           'Your other devices were logged out.',
-          snackPosition: SnackPosition.BOTTOM,
         );
       }
     } on ApiError catch (e) {

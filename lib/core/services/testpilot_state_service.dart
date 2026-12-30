@@ -13,6 +13,7 @@ import '../database/testpilot_database.dart';
 import '../models/qa_models.dart';
 import 'native_bridge_service.dart';
 import 'storage_service.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// Central reactive application state service backing all TestPilot flows.
 class TestPilotStateService extends GetxService {
@@ -200,10 +201,9 @@ class TestPilotStateService extends GetxService {
     try {
       await nativeBridge.openAccessibilitySettings();
     } on NativeBridgeException {
-      Get.snackbar(
+      tpSnack(
         'Could not open settings',
         'Open Android Settings, then Accessibility.',
-        snackPosition: SnackPosition.BOTTOM,
       );
     }
   }

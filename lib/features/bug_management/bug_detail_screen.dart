@@ -15,6 +15,7 @@ import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// 40._bug_detail and 41._bug_detail_reproduced.
 class BugDetailScreen extends StatelessWidget {
@@ -202,10 +203,9 @@ class BugDetailScreen extends StatelessWidget {
                     Clipboard.setData(
                       ClipboardData(text: bug.stepsToReproduce.join('\n')),
                     );
-                    Get.snackbar(
+                    tpSnack(
                       'Copied',
                       'Steps copied to clipboard.',
-                      snackPosition: SnackPosition.BOTTOM,
                     );
                   },
                   icon: const Icon(Icons.content_copy, size: 18),

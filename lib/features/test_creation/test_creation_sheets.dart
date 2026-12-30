@@ -14,6 +14,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/tp_buttons.dart';
 import '../test_execution/controllers/test_execution_controller.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// 27._ready_to_start_sheet — Pre-flight readiness checklist modal sheet.
 Future<void> showReadyToStartSheet(BuildContext context) async {
@@ -128,10 +129,9 @@ Future<void> showReadyToStartSheet(BuildContext context) async {
                       ? state.goalText.value.trim()
                       : 'Autonomous exploration';
                   if (exec.isBusy) {
-                    Get.snackbar(
+                    tpSnack(
                       'A test is already running',
                       'Stop it before you start another.',
-                      snackPosition: SnackPosition.BOTTOM,
                     );
                     Get.toNamed<void>(AppRoutes.liveMonitoring);
                     return;

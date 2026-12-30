@@ -16,6 +16,7 @@ import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_inputs.dart';
 import '../../shared/widgets/tp_scaffold.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// 06._sign_up and 07._sign_up_error.
 class SignUpScreen extends StatefulWidget {
@@ -179,7 +180,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _socialLoading = false;
         _errorBanner = msg;
       });
-      Get.snackbar('Google sign-in error', msg, snackPosition: SnackPosition.BOTTOM);
+      tpSnack('Google sign-in error', msg);
     } catch (e) {
       if (!mounted) return;
       final msg = 'Google sign-in failed: $e';
@@ -187,7 +188,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _socialLoading = false;
         _errorBanner = msg;
       });
-      Get.snackbar('Google sign-in error', msg, snackPosition: SnackPosition.BOTTOM);
+      tpSnack('Google sign-in error', msg);
     }
   }
 

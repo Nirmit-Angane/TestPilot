@@ -8,6 +8,7 @@ import '../../app/routes/app_routes.dart';
 import '../config/env.dart';
 import '../network/api_error.dart';
 import 'auth_service.dart';
+import '../../shared/widgets/tp_snack.dart';
 
 /// Listens for `testpilot://` deep links on cold start and while running (§12).
 ///
@@ -79,10 +80,9 @@ class DeepLinkService extends GetxService {
         }
       } on ApiError catch (e) {
         if (Get.key.currentContext != null) {
-          Get.snackbar(
+          tpSnack(
             'GitHub sign-in failed',
             e.userFriendlyMessage(),
-            snackPosition: SnackPosition.BOTTOM,
           );
         }
       }
