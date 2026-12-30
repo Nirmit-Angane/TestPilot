@@ -180,17 +180,6 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                 hintText: 'Sign up, then add something to the cart',
                 maxLines: 2,
                 onChanged: (String v) => state.goalText.value = v,
-                suffixWidget: IconButton(
-                  onPressed: () async {
-                    final spoken = await showVoiceGoalSheet(context);
-                    if (spoken != null && spoken.isNotEmpty) {
-                      _goalCtrl.text = spoken;
-                      state.goalText.value = spoken;
-                    }
-                  },
-                  icon: const Icon(Icons.mic, color: AppColors.yellow500),
-                  tooltip: 'Voice goal',
-                ),
               ),
               const SizedBox(height: 6),
               Text('Plain words are fine.', style: AppTypography.caption),
