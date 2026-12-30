@@ -77,6 +77,7 @@ class ReportGenerator {
       ..writeln('| Failed Test Cases | ${summary.failedCases} |')
       ..writeln('| Skipped / Not Executed | ${summary.skippedCases + summary.notExecutedCases} |')
       ..writeln('| Executed Steps | ${summary.totalSteps} |')
+      ..writeln('| Bugs | ${session.bugs.length} |')
       ..writeln('| Confirmed Bugs | ${summary.confirmedBugs} |')
       ..writeln('| Suspected Issues | ${summary.suspectedBugs} |')
       ..writeln('| Accessibility Findings | ${summary.a11yIssues} |')
@@ -314,6 +315,7 @@ class ReportGenerator {
                 '${summary.notExecutedCases + summary.skippedCases}',
               ],
               <String>['Executed Steps', '${summary.totalSteps}'],
+              <String>['Bugs', '${session.bugs.length}'],
               <String>['Confirmed Bugs', '${summary.confirmedBugs}'],
               <String>['Suspected Issues', '${summary.suspectedBugs}'],
               <String>['Screens Visited', '${summary.screensVisited}'],

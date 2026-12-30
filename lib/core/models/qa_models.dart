@@ -462,7 +462,8 @@ class TestSession {
     final suspected = bugs.length - confirmed;
     final screens = steps
         .map((TestStep s) => s.screenName)
-        .where((String s) => s.isNotEmpty)
+        // TestPilot's own log lines are not screens of the tested app.
+        .where((String s) => s.isNotEmpty && s != '—' && s != 'TestPilot')
         .toSet()
         .length;
     final duration = endedAt != null

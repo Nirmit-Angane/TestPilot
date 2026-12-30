@@ -202,6 +202,8 @@ class TestExecutionController extends GetxController {
         appState.liveScreensFound.value = 0;
         appState.liveElapsedSeconds.value = 0;
       }
+      // Duration counts from here, the same start as the clock on screen.
+      _activeSession = _activeSession!.startedNow();
       _startClock();
       _appendTimelineStep(
         action: 'Test session started',
@@ -774,7 +776,8 @@ class TestExecutionController extends GetxController {
       environment: base.environment,
       status: finalStatus,
       startedAt: base.startedAt,
-      endedAt: DateTime.now(),
+      // ponytail: end = start + clock, so pauses are not counted anywhere.
+      endedAt: base.startedAt.add(Duration(seconds: elapsedSeconds.value)),
       scenarios: base.scenarios,
       // Native events reach the timeline without passing through the loop.
       // Loop and log lines were numbered separately: number them once, in order.
@@ -851,4 +854,24 @@ class TestExecutionController extends GetxController {
       }
     }
   }
+}
+
+extension on TestSession {
+  /// The session with its start moved to now; nothing is recorded yet.
+  TestSession startedNow() => TestSession(
+    id: id,
+    app: app,
+    objective: objective,
+    depth: depth,
+    categories: categories,
+    additionalInstructions: additionalInstructions,
+    environment: environment,
+    status: status,
+    startedAt: DateTime.now(),
+    scenarios: scenarios,
+    steps: steps,
+    bugs: bugs,
+    evidence: evidence,
+    isDemoMode: isDemoMode,
+  );
 }
