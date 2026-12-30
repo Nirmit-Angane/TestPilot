@@ -318,7 +318,7 @@ class _RunningTestBanner extends StatelessWidget {
           TpSecondaryButton(
             label: 'Open',
             expand: false,
-            onPressed: () => Get.toNamed<void>(AppRoutes.liveTest),
+            onPressed: () => Get.toNamed<void>(AppRoutes.liveMonitoring),
           ),
         ],
       ),

@@ -94,18 +94,14 @@ class TestPilotStateService extends GetxService {
   final RxBool rotationTest = false.obs;
   final Rx<TestAccountConfig> testAccount = const TestAccountConfig().obs;
 
-  // Live test execution state (21, 28–36)
+  // Live test execution state
   final RxBool hasActiveTest = false.obs;
-  final RxBool livePaused = false.obs;
-  final RxBool liveCrashCaught = false.obs;
-  final RxBool liveOtpPaused = false.obs;
   final RxInt liveStep = 0.obs;
   final RxInt liveTotalSteps = 50.obs;
   final RxInt liveScreensFound = 0.obs;
   final RxInt liveElapsedSeconds = 0.obs;
   final Rx<OverlayPreviewMode> overlayPreviewMode =
       OverlayPreviewMode.running.obs;
-  Timer? _liveTimer;
 
   // Replay state (43–45)
   final RxInt replayStep = 1.obs;
@@ -163,7 +159,6 @@ class TestPilotStateService extends GetxService {
   @override
   void onClose() {
     _downloadTimer?.cancel();
-    _liveTimer?.cancel();
     super.onClose();
   }
 
@@ -469,28 +464,6 @@ class TestPilotStateService extends GetxService {
   void pauseAiDownload() {
     _downloadTimer?.cancel();
     aiModelDownloading.value = false;
-  }
-
-  void startLiveTest() {
-    hasActiveTest.value = true;
-    livePaused.value = false;
-    liveCrashCaught.value = false;
-    liveOtpPaused.value = false;
-    liveStep.value = 0;
-    liveTotalSteps.value = stepBudget.value;
-    liveScreensFound.value = 0;
-    liveElapsedSeconds.value = 0;
-  }
-
-  void toggleLivePause() {
-    livePaused.value = !livePaused.value;
-  }
-
-  void stopLiveTest() {
-    _liveTimer?.cancel();
-    hasActiveTest.value = false;
-    livePaused.value = false;
-    liveOtpPaused.value = false;
   }
 
   void updateBugStatus(String bugId, BugStatus status) {

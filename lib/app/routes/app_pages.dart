@@ -24,11 +24,8 @@ import '../../features/test_configuration/views/test_configuration_screen.dart';
 import '../../features/test_creation/choose_app_screen.dart';
 import '../../features/test_creation/new_test_setup_screen.dart';
 import '../../features/test_creation/test_account_screen.dart';
-import '../../features/test_execution/live_test_screen.dart';
-import '../../features/test_execution/otp_pause_screen.dart';
 import '../../features/test_overlay/overlay_preview_screen.dart';
 import '../../features/test_results/analytics_screens.dart';
-import '../../features/test_results/test_complete_screen.dart';
 import '../../features/test_results/test_report_screen.dart';
 import '../../features/video_replay/video_clip_player_screen.dart';
 import 'app_routes.dart';
@@ -103,20 +100,8 @@ abstract final class AppPages {
       page: () => const TestAccountScreen(),
     ),
     GetPage<dynamic>(
-      name: AppRoutes.liveTest,
-      page: () => const LiveTestScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.otpPause,
-      page: () => const OtpPauseScreen(),
-    ),
-    GetPage<dynamic>(
       name: AppRoutes.overlayPreview,
       page: () => const OverlayPreviewScreen(),
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.testComplete,
-      page: () => const TestCompleteScreen(),
     ),
     GetPage<dynamic>(
       name: AppRoutes.testReport,

@@ -20,11 +20,8 @@ abstract final class AppRoutes {
   static const String newTest = '/new-test';
   static const String testAccount = '/test-account';
 
-  static const String liveTest = '/live-test';
-  static const String otpPause = '/otp-pause';
   static const String overlayPreview = '/overlay-preview';
 
-  static const String testComplete = '/test-complete';
   static const String testReport = '/test-report';
   static const String bugDetail = '/bug-detail';
   static const String videoClip = '/video-clip';

@@ -74,6 +74,36 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
     }
   }
 
+  /// 30._stop_test_dialog — Confirmation before ending an active run.
+  Future<void> _confirmStop() async {
+    final stop = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text('Stop the test?', style: AppTypography.titleMd),
+        content: Text(
+          'Actions so far: ${_exec.realActions.value}. Bugs: ${_exec.discoveredBugs.value}.',
+          style: AppTypography.bodyMd,
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep testing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.sevCritical,
+              foregroundColor: AppColors.textOnYellow,
+            ),
+            child: const Text('Stop test'),
+          ),
+        ],
+      ),
+    );
+    // The run may have ended while the dialog was open.
+    if (stop == true && _exec.isRunning.value) await _exec.stopTestSession();
+  }
+
   String _formatClock(int seconds) {
     final m = (seconds ~/ 60).toString().padLeft(2, '0');
     final s = (seconds % 60).toString().padLeft(2, '0');
@@ -112,7 +142,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                       child: TpDangerButton(
                         label: 'Stop',
                         icon: Icons.stop,
-                        onPressed: _exec.stopTestSession,
+                        onPressed: _confirmStop,
                       ),
                     ),
                   ],

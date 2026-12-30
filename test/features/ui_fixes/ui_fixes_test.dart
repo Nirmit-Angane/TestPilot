@@ -4,12 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/app/routes/app_routes.dart';
 import 'package:testpilot/core/constants/channel_constants.dart';
 import 'package:testpilot/core/database/testpilot_database.dart';
 import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/core/services/storage_service.dart';
 import 'package:testpilot/core/services/testpilot_state_service.dart';
+import 'package:testpilot/features/home/views/home_view.dart';
+import 'package:testpilot/features/live_monitoring/views/live_monitoring_screen.dart';
 import 'package:testpilot/features/test_creation/new_test_setup_screen.dart';
 import 'package:testpilot/features/test_execution/controllers/test_execution_controller.dart';
 import 'package:testpilot/shared/models/app_models.dart';
@@ -166,5 +169,40 @@ void main() {
     expect(state.testRuns.single.resultLabel, 'Did not run');
     expect(state.testRuns.single.passed, isFalse);
     exec.onClose();
+  });
+
+  testWidgets('UI-002: Home Open goes to the real run, Stop asks first', (
+    WidgetTester tester,
+  ) async {
+    final state = _putState();
+    final exec = TestExecutionController(
+      nativeBridge: Get.find<NativeBridgeService>(),
+      database: _RecordingDb(),
+    )..isRunning.value = true;
+    Get.put(exec, permanent: true);
+    state.hasActiveTest.value = true;
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        home: const HomeView(),
+        getPages: <GetPage<dynamic>>[
+          GetPage<dynamic>(
+            name: AppRoutes.liveMonitoring,
+            page: () => const LiveMonitoringScreen(),
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Live monitoring'), findsOneWidget);
+
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop the test?'), findsOneWidget);
+    expect(exec.isRunning.value, isTrue);
+    await tester.tap(find.text('Keep testing'));
+    await tester.pumpAndSettle();
+    expect(exec.isRunning.value, isTrue);
   });
 }
