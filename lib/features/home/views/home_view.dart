@@ -169,7 +169,7 @@ class _EmptyHomeHero extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           TpSecondaryButton(
-            label: 'Import APK (QA workflow)',
+            label: 'Import APK',
             icon: Icons.upload_file,
             onPressed: () => Get.toNamed<void>(AppRoutes.apkImport),
           ),
@@ -212,7 +212,7 @@ class _PopulatedHomeHero extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               TpSecondaryButton(
-                label: 'Import APK (QA workflow)',
+                label: 'Import APK',
                 icon: Icons.upload_file,
                 onPressed: () => Get.toNamed<void>(AppRoutes.apkImport),
               ),

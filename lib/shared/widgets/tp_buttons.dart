@@ -44,7 +44,8 @@ class TpPrimaryButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.labelLg.copyWith(
                     color: AppColors.textOnYellow,
@@ -61,7 +62,10 @@ class TpPrimaryButton extends StatelessWidget {
         disabledBackgroundColor: AppColors.yellow500.withValues(alpha: 0.45),
         foregroundColor: AppColors.textOnYellow,
         minimumSize: const Size(0, AppDimensions.buttonHeight),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
         ),
@@ -103,7 +107,10 @@ class TpSecondaryButton extends StatelessWidget {
         foregroundColor: foregroundColor,
         backgroundColor: backgroundColor,
         minimumSize: const Size(0, AppDimensions.buttonHeight),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
         side: BorderSide(color: borderColor),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
@@ -120,7 +127,8 @@ class TpSecondaryButton extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
+              maxLines: 2,
+                  textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.labelLg.copyWith(color: foregroundColor),
             ),

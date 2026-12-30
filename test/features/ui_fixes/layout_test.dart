@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:testpilot/core/theme/app_colors.dart';
 import 'package:testpilot/core/theme/app_theme.dart';
+import 'package:testpilot/shared/widgets/tp_buttons.dart';
 import 'package:testpilot/shared/widgets/tp_snack.dart';
 
 /// 320 dp wide, text scale 2.0: the worst case the audit used.
@@ -26,6 +27,30 @@ void main() {
     Get.testMode = true;
   });
   tearDown(Get.reset);
+
+  testWidgets('UI-102: button text wraps to a second line', (tester) async {
+    _smallPhone(tester);
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: Column(
+            children: <Widget>[
+              TpPrimaryButton(label: 'Create account', onPressed: () {}),
+              TpSecondaryButton(
+                label: 'Continue in rules-only mode',
+                icon: Icons.upload_file,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final label = tester.widget<Text>(find.text('Continue in rules-only mode'));
+    expect(label.maxLines, 2);
+    expect(tester.getSize(find.byType(OutlinedButton)).height, greaterThan(56));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('UI-101: messages are solid and at the top', (tester) async {
     _smallPhone(tester);
