@@ -215,14 +215,7 @@ class SettingsScreen extends StatelessWidget {
                   _SettingsTile(
                     label: 'Delete all local test data',
                     textColor: AppColors.sevCritical,
-                    onTap: () {
-                      state.clearHistory();
-                      Get.snackbar(
-                        'Deleted',
-                        'All local test history cleared.',
-                        snackPosition: SnackPosition.BOTTOM,
-                      );
-                    },
+                    onTap: () => _deleteAll(context, state),
                   ),
                 ],
               ),
@@ -321,6 +314,35 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _deleteAll(
+    BuildContext context,
+    TestPilotStateService state,
+  ) async {
+    if (state.hasActiveTest.value) {
+      Get.snackbar(
+        'A test is running',
+        'Stop it before you delete test data.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+    final count = state.testRuns.length;
+    final ok = await tpConfirm(
+      context,
+      title: 'Delete all test data?',
+      message:
+          'Saved tests: $count. Reports, screenshots and recordings will be removed. This cannot be undone.',
+      action: 'Delete',
+    );
+    if (!ok) return;
+    await state.clearHistory();
+    Get.snackbar(
+      'Deleted',
+      'All local test data deleted.',
+      snackPosition: SnackPosition.BOTTOM,
     );
   }
 

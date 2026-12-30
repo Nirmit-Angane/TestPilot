@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:get/get.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/models/app_models.dart';
@@ -538,6 +540,28 @@ class TestPilotStateService extends GetxService {
       await _database.deleteAllSessions();
     } catch (_) {
       // Ignore on host tests without sqflite plugin.
+    }
+    await _deleteEvidenceFiles();
+  }
+
+  /// Removes recordings, screenshots and the saved report file.
+  Future<void> _deleteEvidenceFiles() async {
+    try {
+      // filesDir/evidence is where the Kotlin side writes both.
+      final support = await getApplicationSupportDirectory();
+      final evidence = Directory('${support.path}/evidence');
+      if (await evidence.exists()) await evidence.delete(recursive: true);
+      final docs = await getApplicationDocumentsDirectory();
+      final report = File('${docs.path}/testpilot-report.md');
+      if (await report.exists()) await report.delete();
+      // Left by the removed test configuration screen of older builds.
+      for (final key in <String>['username', 'password']) {
+        await storageService.secureStorage.delete(
+          key: 'testpilot_cfg_test_$key',
+        );
+      }
+    } catch (_) {
+      // No path_provider on host tests.
     }
   }
 }

@@ -16,6 +16,7 @@ import 'package:testpilot/features/apk_manager/services/apk_service.dart';
 import 'package:testpilot/features/apk_manager/views/apk_details_screen.dart';
 import 'package:testpilot/features/home/views/home_view.dart';
 import 'package:testpilot/features/live_monitoring/views/live_monitoring_screen.dart';
+import 'package:testpilot/features/settings/settings_screen.dart';
 import 'package:testpilot/features/test_creation/new_test_setup_screen.dart';
 import 'package:testpilot/features/test_execution/controllers/test_execution_controller.dart';
 import 'package:testpilot/shared/models/app_models.dart';
@@ -251,5 +252,45 @@ void main() {
 
     expect(find.text('New test'), findsOneWidget);
     expect(state.selectedApp.value.packageName, 'com.example.shop');
+  });
+
+  testWidgets('UI-003: deleting all data asks first', (
+    WidgetTester tester,
+  ) async {
+    final state = _putState();
+    state.upsertRunFromSession(
+      TestSession(
+        id: 's1',
+        app: _apk,
+        objective: '',
+        depth: TestDepth.quick,
+        categories: const <TestCategory>[],
+        environment: '',
+        status: 'completed',
+        startedAt: DateTime.now(),
+        scenarios: const <TestScenario>[],
+        steps: const <TestStep>[],
+        bugs: const <BugReport>[],
+        evidence: const <TestEvidence>[],
+      ),
+    );
+    await tester.pumpWidget(const GetMaterialApp(home: SettingsScreen()));
+    final row = find.text('Delete all local test data');
+    await tester.scrollUntilVisible(row, 200);
+    await tester.pumpAndSettle();
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(state.testRuns, hasLength(1));
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(state.testRuns, isEmpty);
+    // Let the snackbar close.
+    await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 }
