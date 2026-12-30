@@ -39,6 +39,9 @@ class TestExecutionController extends GetxController {
   final RxString currentScreen = '—'.obs;
   final RxString currentAction = ''.obs;
   final RxInt completedSteps = 0.obs;
+
+  /// Actions really done on the tested app; log lines do not count.
+  final RxInt realActions = 0.obs;
   final RxInt completedTestCases = 0.obs;
   final RxInt failedTestCases = 0.obs;
   final RxInt discoveredBugs = 0.obs;
@@ -216,7 +219,8 @@ class TestExecutionController extends GetxController {
       sessionStatus.value = 'Could not start';
       errorCode.value = e.code;
       errorMessage.value = e.message;
-      await _persistSessionSnapshot('failed');
+      // It never started, so there is no run to save.
+      await _persistSessionSnapshot('failed', save: false);
     } finally {
       _starting = false;
     }
@@ -333,6 +337,8 @@ class TestExecutionController extends GetxController {
           onStep: (TestStep step) {
             currentAction.value = step.action;
             completedSteps.value += 1;
+            // 'warning' is a blocked action or an AI error: nothing was done.
+            if (step.status != 'warning') realActions.value += 1;
             if (step.status == 'failed' || step.status == 'blocked') {
               failedTestCases.value += 1;
             } else {
@@ -569,6 +575,7 @@ class TestExecutionController extends GetxController {
         );
       case 'action_result':
         final ok = event.payload['success'] != false;
+        realActions.value += 1;
         if (ok) {
           completedTestCases.value += 1;
         } else {
@@ -680,6 +687,7 @@ class TestExecutionController extends GetxController {
     currentScreen.value = '—';
     currentAction.value = '';
     completedSteps.value = 0;
+    realActions.value = 0;
     completedTestCases.value = 0;
     failedTestCases.value = 0;
     discoveredBugs.value = 0;
@@ -729,9 +737,13 @@ class TestExecutionController extends GetxController {
     }
   }
 
-  Future<void> _persistSessionSnapshot(String finalStatus) async {
+  Future<void> _persistSessionSnapshot(String status, {bool save = true}) async {
     final base = _activeSession;
     if (base == null) return;
+    // Nothing done and nothing found: never call that a finished test.
+    final finalStatus = realActions.value == 0 && bugs.isEmpty
+        ? 'not_run'
+        : status;
     _activeSession = TestSession(
       id: base.id,
       app: base.app,
@@ -753,7 +765,7 @@ class TestExecutionController extends GetxController {
       isDemoMode: base.isDemoMode,
     );
     // Demo results are made up: never save them or show them as a run.
-    if (base.isDemoMode) return;
+    if (base.isDemoMode || !save) return;
     try {
       await database.saveSession(_activeSession!);
     } catch (_) {

@@ -101,7 +101,7 @@ void main() {
 
       await controller.startTestSession(objective: 'Test login');
       expect(controller.isRunning.value, isFalse);
-      expect(controller.sessionStatus.value, equals('Backend unavailable'));
+      expect(controller.sessionStatus.value, equals('Could not start'));
       expect(controller.errorMessage.value, isNotNull);
 
       controller.onClose();

@@ -88,11 +88,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
               )
             else
               ...filtered.map((TestRunRecord run) {
-                final bugText =
-                    run.bugCount == 0 ? 'No bugs' : '${run.bugCount} bugs';
-                final bugColor = run.bugCount == 0
+                final bugText = run.resultLabel;
+                final bugColor = run.passed
                     ? AppColors.success
-                    : AppColors.sevCritical;
+                    : (run.didNotRun
+                          ? AppColors.warning
+                          : AppColors.sevCritical);
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),

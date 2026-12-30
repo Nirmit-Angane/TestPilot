@@ -118,7 +118,8 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                 TpPrimaryButton(
                   label: 'View & export QA report',
                   icon: Icons.description_outlined,
-                  onPressed: _exec.activeSession == null
+                  onPressed:
+                      _exec.realActions.value == 0 && _exec.bugs.isEmpty
                       ? null
                       : () => Get.toNamed<void>(AppRoutes.reportPreview),
                 ),

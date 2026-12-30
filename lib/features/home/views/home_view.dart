@@ -334,15 +334,12 @@ class _LastTestSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isFailed = run.statusLabel == 'Failed';
-    final resultLabel = isFailed
-        ? 'Failed'
-        : (run.bugCount == 0
-            ? '${run.statusLabel} · 0 bugs'
-            : '${run.bugCount} ${run.bugCount == 1 ? 'bug' : 'bugs'}');
-    final resultColor = (isFailed || run.bugCount > 0)
-        ? AppColors.sevCritical
-        : AppColors.success;
+    final resultLabel = run.passed
+        ? '${run.statusLabel} · 0 bugs'
+        : run.resultLabel;
+    final resultColor = run.passed
+        ? AppColors.success
+        : (run.didNotRun ? AppColors.warning : AppColors.sevCritical);
 
     return TpCard(
       onTap: onTap,
@@ -376,6 +373,7 @@ class _LastTestSummaryCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text('Tested: ${run.goal}', style: AppTypography.bodyMd),
           const SizedBox(height: AppSpacing.md),
+          if (!run.didNotRun)
           Wrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.sm,
@@ -485,13 +483,10 @@ class _RecentRunTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isFailed = run.statusLabel == 'Failed';
-    final bugText = isFailed
-        ? 'Failed'
-        : (run.bugCount == 0 ? 'Passed (0 bugs)' : '${run.bugCount} bugs');
-    final bugColor = (isFailed || run.bugCount > 0)
-        ? AppColors.sevCritical
-        : AppColors.success;
+    final bugText = run.resultLabel;
+    final bugColor = run.passed
+        ? AppColors.success
+        : (run.didNotRun ? AppColors.warning : AppColors.sevCritical);
 
     return TpCard(
       onTap: onTap,

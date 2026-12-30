@@ -386,11 +386,17 @@ class TestPilotStateService extends GetxService {
       );
     }).toList();
 
+    // Older builds saved a run that never started as 'failed' with no steps.
+    final neverStarted =
+        session.status == 'not_run' ||
+        (session.status == 'failed' && session.steps.isEmpty);
     final endReason =
         session.status == endNothingNew || session.status == endStepLimit
         ? session.status
         : null;
-    final statusLabel = endReason != null ? 'Completed' : switch (session.status.toLowerCase()) {
+    final statusLabel = neverStarted
+        ? 'Did not run'
+        : endReason != null ? 'Completed' : switch (session.status.toLowerCase()) {
       'completed' => 'Completed',
       'stopped' => 'Stopped',
       'failed' => 'Failed',

@@ -124,4 +124,47 @@ void main() {
     expect(state.testRuns, isEmpty);
     exec.onClose();
   });
+
+  test('UI-009: a test that never ran is not shown as passed', () async {
+    final state = _putState();
+    final db = _RecordingDb();
+    // The phone refuses to start the test.
+    final exec = TestExecutionController(
+      nativeBridge: Get.find<NativeBridgeService>(),
+      database: db,
+    );
+    messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+      if (call.method == ChannelConstants.methodStartTestSession) {
+        throw PlatformException(code: 'accessibility_disabled');
+      }
+      return call.method == ChannelConstants.methodIsServiceEnabled
+          ? false
+          : null;
+    });
+    await exec.startTestSession(app: _apk);
+    expect(exec.errorCode.value, 'accessibility_disabled');
+    expect(db.saves, 0);
+    expect(state.testRuns, isEmpty);
+
+    // A run saved with no actions reads 'Did not run'.
+    state.upsertRunFromSession(
+      TestSession(
+        id: 's1',
+        app: _apk,
+        objective: '',
+        depth: TestDepth.quick,
+        categories: const <TestCategory>[],
+        environment: '',
+        status: 'not_run',
+        startedAt: DateTime.now(),
+        scenarios: const <TestScenario>[],
+        steps: const <TestStep>[],
+        bugs: const <BugReport>[],
+        evidence: const <TestEvidence>[],
+      ),
+    );
+    expect(state.testRuns.single.resultLabel, 'Did not run');
+    expect(state.testRuns.single.passed, isFalse);
+    exec.onClose();
+  });
 }

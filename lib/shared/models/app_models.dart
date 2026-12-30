@@ -224,6 +224,16 @@ class TestRunRecord {
   final String? endReason;
 
   int get bugCount => bugs.length;
+  bool get didNotRun => statusLabel == 'Did not run';
+
+  /// One-word result. Only a run that really ran can read 'No bugs'.
+  String get resultLabel {
+    if (bugs.isNotEmpty) return '$bugCount ${bugCount == 1 ? 'bug' : 'bugs'}';
+    if (didNotRun || statusLabel == 'Failed') return statusLabel;
+    return 'No bugs';
+  }
+
+  bool get passed => resultLabel == 'No bugs';
   bool get hasCritical =>
       bugs.any((BugFinding b) => b.severity == BugSeverity.critical);
 }

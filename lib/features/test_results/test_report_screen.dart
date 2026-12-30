@@ -177,7 +177,10 @@ class TestReportScreen extends StatelessWidget {
                   children: <Widget>[
                     if (run.endReason != null)
                       Text(run.endReason!, style: AppTypography.labelMd),
-                    Text('${run.bugCount} bugs', style: AppTypography.labelMd),
+                    Text(
+                      run.passed ? '0 bugs' : run.resultLabel,
+                      style: AppTypography.labelMd,
+                    ),
                     Text(
                       '${run.stepsCompleted} steps',
                       style: AppTypography.monoSm,
@@ -236,7 +239,14 @@ class _BugsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     if (run.bugs.isEmpty) {
       return Center(
-        child: Text('No bugs detected in this run.', style: AppTypography.bodyMd),
+        child: Text(
+          run.didNotRun
+              ? 'This test did not run, so nothing was checked.'
+              : (run.statusLabel == 'Failed'
+                    ? 'The test ended with an error. No bugs were recorded.'
+                    : 'No bugs detected in this run.'),
+          style: AppTypography.bodyMd,
+        ),
       );
     }
     return ListView.separated(
