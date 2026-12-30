@@ -45,6 +45,12 @@ class TestExecutionController extends GetxController {
   final RxInt elapsedSeconds = 0.obs;
   final RxnString endReason = RxnString();
   final RxnString errorMessage = RxnString();
+
+  /// Platform code of [errorMessage], e.g. `accessibility_disabled`.
+  final RxnString errorCode = RxnString();
+
+  /// Starts the last requested test again.
+  Future<void> Function()? retry;
   final RxnString recordedVideoPath = RxnString();
 
   final RxList<TestStep> timelineSteps = <TestStep>[].obs;
@@ -104,6 +110,14 @@ class TestExecutionController extends GetxController {
     // One test at a time: two loops would tap the phone at once.
     if (isBusy) return;
     _starting = true;
+    retry = () => startTestSession(
+      app: app,
+      objective: objective,
+      depth: depth,
+      categories: categories,
+      scenarios: scenarios,
+      additionalInstructions: additionalInstructions,
+    );
     final resolvedApp = app ??
         const ApkMetadata(
           filePath: '',
@@ -199,7 +213,8 @@ class TestExecutionController extends GetxController {
     } on NativeBridgeException catch (e) {
       await _eventSub?.cancel();
       isRunning.value = false;
-      sessionStatus.value = 'Backend unavailable';
+      sessionStatus.value = 'Could not start';
+      errorCode.value = e.code;
       errorMessage.value = e.message;
       await _persistSessionSnapshot('failed');
     } finally {
@@ -384,6 +399,7 @@ class TestExecutionController extends GetxController {
       isRunning.value = false;
       _elapsedTimer?.cancel();
       sessionStatus.value = 'Error';
+      errorCode.value = e.code;
       errorMessage.value = e.message;
       await _persistSessionSnapshot('failed');
     }
@@ -669,6 +685,7 @@ class TestExecutionController extends GetxController {
     discoveredBugs.value = 0;
     elapsedSeconds.value = 0;
     errorMessage.value = null;
+    errorCode.value = null;
     endReason.value = null;
     recordedVideoPath.value = null;
     timelineSteps.clear();

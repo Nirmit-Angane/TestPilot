@@ -5,6 +5,7 @@ import '../../../app/routes/app_routes.dart';
 import '../../../core/database/testpilot_database.dart';
 import '../../../core/models/qa_models.dart';
 import '../../../core/services/native_bridge_service.dart';
+import '../../../core/services/testpilot_state_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -127,6 +128,10 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
       body: Obx(() {
         final error = _exec.errorMessage.value;
         final videoPath = _exec.recordedVideoPath.value;
+        final isOff = const <String>[
+          'accessibility_disabled',
+          'service_not_connected',
+        ].contains(_exec.errorCode.value);
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.margin),
           children: <Widget>[
@@ -244,14 +249,35 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Native testing backend unavailable',
+                      isOff
+                          ? 'Accessibility is off'
+                          : (_exec.completedSteps.value > 0
+                                ? 'Test stopped with an error'
+                                : 'Test could not start'),
                       style: AppTypography.titleSm.copyWith(
                         color: AppColors.sevCritical,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(error, style: AppTypography.bodyMd),
+                    Text(
+                      isOff ? 'Turn on TestPilot, then try again.' : error,
+                      style: AppTypography.bodyMd,
+                    ),
                     const SizedBox(height: AppSpacing.md),
+                    if (isOff) ...<Widget>[
+                      TpSecondaryButton(
+                        label: 'Open Accessibility settings',
+                        onPressed: Get.find<TestPilotStateService>()
+                            .openAccessibilitySettings,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                    TpSecondaryButton(
+                      label: 'Try again',
+                      icon: Icons.refresh,
+                      onPressed: () => _exec.retry?.call(),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
                     TpSecondaryButton(
                       label: 'Run clearly labelled Demo Mode',
                       icon: Icons.science_outlined,
