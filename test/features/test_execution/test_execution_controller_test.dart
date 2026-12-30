@@ -49,6 +49,39 @@ void main() {
       controller.onClose();
     });
 
+    test('a test that breaks halfway stops the screen recording', () async {
+      const channel = MethodChannel(ChannelConstants.nativeMethodChannel);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        calls.add(call.method);
+        switch (call.method) {
+          case ChannelConstants.methodIsServiceEnabled:
+            return true;
+          case ChannelConstants.methodGetScreen:
+            throw PlatformException(code: 'service_off');
+          default:
+            return null;
+        }
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final controller = TestExecutionController(
+        nativeBridge: NativeBridgeService(),
+        database: TestPilotDatabase(),
+      );
+
+      await controller.startTestSession(objective: 'break');
+      for (var i = 0; i < 100 && controller.isRecording.value; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+
+      expect(controller.sessionStatus.value, 'Error');
+      expect(calls, contains(ChannelConstants.methodStopRecording));
+      expect(calls, contains(ChannelConstants.methodStopTestSession));
+      controller.onClose();
+    });
+
     test('handleNativeEvent updates live state and timeline', () {
       final controller = TestExecutionController(
         nativeBridge: NativeBridgeService(),

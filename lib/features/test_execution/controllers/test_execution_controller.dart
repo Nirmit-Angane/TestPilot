@@ -213,6 +213,7 @@ class TestExecutionController extends GetxController {
       sessionStatus.value = 'Could not start';
       errorCode.value = e.code;
       errorMessage.value = e.message;
+      await _stopNativeAfterError(id);
       // It never started, so there is no run to save.
       await _persistSessionSnapshot('failed', save: false);
     } finally {
@@ -389,14 +390,31 @@ class TestExecutionController extends GetxController {
         await aiService.dispose();
         await _persistSessionSnapshot(endReason.value ?? 'completed');
       }
-    } on NativeBridgeException catch (e) {
+    } catch (error) {
+      final e = error is NativeBridgeException ? error : null;
       isRunning.value = false;
       _elapsedTimer?.cancel();
       sessionStatus.value = 'Error';
-      errorCode.value = e.code;
-      errorMessage.value = e.message;
+      errorCode.value = e?.code ?? 'unexpected';
+      errorMessage.value = e?.message ?? 'The test stopped because of an error.';
+      await _stopNativeAfterError(sessionId);
       await _persistSessionSnapshot('failed');
     }
+  }
+
+  /// A test that broke must not leave the screen being recorded.
+  Future<void> _stopNativeAfterError(String sessionId) async {
+    try {
+      await nativeBridge.stopTestSession(sessionId);
+    } on NativeBridgeException catch (_) {}
+    if (!isRecording.value) return;
+    try {
+      final videoPath = await nativeBridge.stopRecording();
+      if (videoPath != null && videoPath.isNotEmpty) {
+        recordedVideoPath.value = videoPath;
+      }
+    } on NativeBridgeException catch (_) {}
+    isRecording.value = false;
   }
 
   /// Clearly labelled demo execution mode for UI verification without a phone.
