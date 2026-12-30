@@ -139,6 +139,43 @@ class ScreenSnapshot {
   final Set<String> features;
   final List<ElementRef> elements;
   final ScreenTraits traits;
+
+  /// Text of whatever a blind tap at ([x], [y]) would hit, for SafetyGuard.
+  /// Null when nothing identifiable is there, so the tap must be rejected.
+  String? textUnderPoint(double x, double y) {
+    bool tappable(ElementRef e) =>
+        e.clickable || e.longClickable || e.checkable || e.editable;
+    final hits = elements.where((ElementRef e) {
+      final b = e.bounds;
+      return x >= b.left && x < b.right && y >= b.top && y < b.bottom;
+    }).toList();
+    if (!hits.any((ElementRef e) => tappable(e) || e.label.isNotEmpty)) {
+      return null;
+    }
+    // A button's words are often separate child nodes, so include what lies
+    // inside the smallest tappable element under the point.
+    final targets = hits.where(tappable).toList()
+      ..sort(
+        (ElementRef a, ElementRef b) => (a.bounds.width * a.bounds.height)
+            .compareTo(b.bounds.width * b.bounds.height),
+      );
+    if (targets.isNotEmpty) {
+      final t = targets.first.bounds;
+      hits.addAll(
+        elements.where(
+          (ElementRef e) =>
+              e.bounds.left >= t.left &&
+              e.bounds.top >= t.top &&
+              e.bounds.right <= t.right &&
+              e.bounds.bottom <= t.bottom,
+        ),
+      );
+    }
+    return hits
+        .expand((ElementRef e) => [e.text, e.contentDesc, e.hint, e.resId])
+        .whereType<String>()
+        .join(' ');
+  }
 }
 
 /// Per-element exploration state tracked inside [ScreenGraphNode].

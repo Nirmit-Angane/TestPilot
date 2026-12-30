@@ -232,10 +232,11 @@ Rules:
 
     final normX = (decoded['x'] as num?)?.toDouble();
     final normY = (decoded['y'] as num?)?.toDouble();
-    final pixelX = normX != null
+    // A matched node wins: never carry a second, unchecked x/y with it.
+    final pixelX = matchedNode == null && normX != null
         ? (normX.clamp(0, 1000) / 1000.0) * screen.screenWidth
         : null;
-    final pixelY = normY != null
+    final pixelY = matchedNode == null && normY != null
         ? (normY.clamp(0, 1000) / 1000.0) * screen.screenHeight
         : null;
 

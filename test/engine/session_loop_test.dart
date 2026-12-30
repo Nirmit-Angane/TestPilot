@@ -11,6 +11,7 @@ import 'package:testpilot/engine/perception/screen_model.dart';
 import 'package:testpilot/engine/safety/credential_masker.dart';
 import 'package:testpilot/engine/session_loop.dart';
 import 'package:testpilot/features/ai_planner/services/groq_ai_provider.dart';
+import 'package:testpilot/features/ai_planner/validators/safety_guard.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -241,7 +242,15 @@ void main() {
         'activityName': 'MainActivity',
         'screenWidth': 1080,
         'screenHeight': 2400,
-        'nodes': <Map<String, Object?>>[],
+        'nodes': <Map<String, Object?>>[
+          <String, Object?>{
+            'nodeId': 'n_next',
+            'className': 'android.widget.Button',
+            'text': 'Next',
+            'bounds': <String, int>{'left': 40, 'top': 1850, 'right': 1040, 'bottom': 1990},
+            'visible': true,
+          },
+        ],
       };
       final snapshot = PerceptionEngine.fromRawSnapshot(rawScreen);
       final parsed = GroqAiProvider.parseProposedAction(
@@ -298,6 +307,79 @@ void main() {
 
       expect(tappedX, closeTo(540.0, 0.1));
       expect(tappedY, closeTo(1920.0, 0.1));
+    });
+
+    for (final label in <String?>[null, 'Pay now', 'Delete', 'Remove account', 'Erase']) {
+      for (final action in <String>['tap', 'type']) {
+        test('AI $action by x/y is rejected: ${label ?? 'no element'}', () async {
+          final raw = <String, dynamic>{
+            'packageName': 'com.example.still_here',
+            'screenWidth': 1000,
+            'screenHeight': 1000,
+            'nodes': <Map<String, Object?>>[
+              if (label != null)
+                <String, Object?>{
+                  'nodeId': 'n_text',
+                  'className': 'android.view.View',
+                  'text': label,
+                  'bounds': <String, int>{'left': 0, 'top': 400, 'right': 1000, 'bottom': 600},
+                },
+            ],
+          };
+          final sent = <String>[];
+          messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+            if (call.method == ChannelConstants.methodGetScreen) return raw;
+            if (call.method == ChannelConstants.methodTapAt ||
+                call.method == ChannelConstants.methodPerformAction) {
+              sent.add(call.method);
+            }
+            return call.method == ChannelConstants.methodCaptureScreenshot
+                ? null
+                : true;
+          });
+          final proposal = GroqAiProvider.parseProposedAction(
+            '{"action":"$action","x":500,"y":500,"text":"hello"}',
+            PerceptionEngine.fromRawSnapshot(raw),
+          );
+          final steps = <TestStep>[];
+          await SessionLoop(
+            nativeBridge: NativeBridgeService(),
+            stepDelay: Duration.zero,
+          ).run(
+            sessionId: 's',
+            targetPackage: 'com.example.still_here',
+            maxSteps: 1,
+            aiAdvisor: _FakeAiAdvisor(() => proposal),
+            callbacks: SessionLoopCallbacks(onStep: steps.add),
+          );
+          expect(sent, isEmpty);
+          expect(steps.single.action, startsWith('Blocked:'));
+        });
+      }
+    }
+
+    test('textUnderPoint includes the child words of the tapped button', () {
+      final screen = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+        'screenWidth': 1000,
+        'screenHeight': 1000,
+        'nodes': <Map<String, Object?>>[
+          <String, Object?>{
+            'nodeId': 'n_box',
+            'className': 'android.view.View',
+            'bounds': <String, int>{'left': 0, 'top': 400, 'right': 1000, 'bottom': 600},
+            'clickable': true,
+          },
+          <String, Object?>{
+            'nodeId': 'n_words',
+            'className': 'android.widget.TextView',
+            'text': 'Delete',
+            'bounds': <String, int>{'left': 10, 'top': 410, 'right': 200, 'bottom': 450},
+          },
+        ],
+      });
+      final text = screen.textUnderPoint(500, 500)!;
+      expect(SafetyGuard().evaluateAction(text).allowed, isFalse);
+      expect(screen.textUnderPoint(500, 900), isNull);
     });
 
     test('CredentialMasker redacts passwords and API keys cleanly', () {

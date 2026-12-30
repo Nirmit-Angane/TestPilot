@@ -307,13 +307,28 @@ class SessionLoop {
       }
 
       // 5. SafetyGuard check (cannot be bypassed; checks label, description, and resId)
+      // A tap or type by x/y is judged by the element under that point.
+      final isBlind =
+          proposed.element == null &&
+          (proposed.actionType == ExplorerActionType.tap ||
+              proposed.actionType == ExplorerActionType.type);
+      final underPoint =
+          isBlind && proposed.tapX != null && proposed.tapY != null
+          ? screen.textUnderPoint(proposed.tapX!, proposed.tapY!)
+          : null;
       final safetyText = <String>[
         proposed.description,
         if (proposed.element?.contentDesc != null)
           proposed.element!.contentDesc!,
         if (proposed.element?.resId != null) proposed.element!.resId!,
+        ?underPoint,
       ].join(' ');
-      final safety = safetyGuard.evaluateAction(safetyText);
+      final safety = isBlind && underPoint == null
+          ? const SafetyCheckResult(
+              allowed: false,
+              reason: 'No element under that point, so it cannot be checked.',
+            )
+          : safetyGuard.evaluateAction(safetyText);
       if (!safety.allowed) {
         if (proposed.element != null) {
           graph.markTried(
@@ -338,6 +353,8 @@ class SessionLoop {
           ),
         );
         previousScreen = screen;
+        previousAction = null;
+        previousResult = null;
         continue;
       }
 
