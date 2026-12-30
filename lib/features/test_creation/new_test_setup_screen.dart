@@ -11,6 +11,7 @@ import '../../shared/widgets/tp_buttons.dart';
 import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_inputs.dart';
 import '../../shared/widgets/tp_scaffold.dart';
+import '../ai_planner/validators/safety_guard.dart';
 import 'test_creation_sheets.dart';
 
 /// 23._new_test_setup — Configure goal, step budget, safety guardrails, and rules.
@@ -253,7 +254,13 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                 ...state.neverTapWords.map((String word) {
                   return InputChip(
                     label: Text(word, style: AppTypography.labelMd),
-                    onDeleted: () => state.neverTapWords.remove(word),
+                    // Built-in words stay blocked, so they get no X.
+                    onDeleted:
+                        SafetyGuard.defaultBlockedKeywords.contains(
+                          word.toLowerCase(),
+                        )
+                        ? null
+                        : () => state.neverTapWords.remove(word),
                     deleteIconColor: AppColors.textSecondary,
                     backgroundColor: AppColors.surface2,
                     side: const BorderSide(color: AppColors.outline),

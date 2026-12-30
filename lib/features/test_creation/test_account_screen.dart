@@ -23,8 +23,6 @@ class TestAccountScreen extends StatefulWidget {
 class _TestAccountScreenState extends State<TestAccountScreen> {
   late final TextEditingController _emailCtrl;
   late final TextEditingController _passwordCtrl;
-  late final TextEditingController _phonePinCtrl;
-  bool _showMoreFields = false;
 
   @override
   void initState() {
@@ -32,14 +30,12 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
     final acct = Get.find<TestPilotStateService>().testAccount.value;
     _emailCtrl = TextEditingController(text: acct.emailOrUsername);
     _passwordCtrl = TextEditingController(text: acct.password);
-    _phonePinCtrl = TextEditingController(text: acct.phoneOrPin);
   }
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
-    _phonePinCtrl.dispose();
     super.dispose();
   }
 
@@ -60,7 +56,6 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
                 state.testAccount.value = TestAccountConfig(
                   emailOrUsername: _emailCtrl.text.trim(),
                   password: _passwordCtrl.text,
-                  phoneOrPin: _phonePinCtrl.text.trim(),
                 );
                 Get.back<void>();
               },
@@ -96,36 +91,6 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
             hintText: 'Enter test password',
             isPassword: true,
           ),
-          const SizedBox(height: AppSpacing.md),
-          InkWell(
-            onTap: () => setState(() => _showMoreFields = !_showMoreFields),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    _showMoreFields ? Icons.expand_less : Icons.expand_more,
-                    color: AppColors.yellow500,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'More fields (Phone number, PIN)',
-                    style: AppTypography.labelMd.copyWith(
-                      color: AppColors.yellow500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_showMoreFields) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            TpTextField(
-              controller: _phonePinCtrl,
-              label: 'Phone number or PIN',
-              hintText: '+91 9876543210 / 1234',
-            ),
-          ],
           const SizedBox(height: AppSpacing.md),
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),

@@ -107,10 +107,7 @@ class TestPilotStateService extends GetxService {
 
   /// Masker for the saved test account.
   CredentialMasker get credentialMasker => CredentialMasker(
-    secrets: <String>[
-      testAccount.value.password,
-      testAccount.value.phoneOrPin,
-    ],
+    secrets: <String>[testAccount.value.password],
     identities: <String>[testAccount.value.emailOrUsername.trim()],
   );
 

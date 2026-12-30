@@ -28,24 +28,20 @@ class TestAccountConfig {
   const TestAccountConfig({
     this.emailOrUsername = '',
     this.password = '',
-    this.phoneOrPin = '',
   });
 
   final String emailOrUsername;
   final String password;
-  final String phoneOrPin;
 
   bool get isConfigured => emailOrUsername.trim().isNotEmpty;
 
   TestAccountConfig copyWith({
     String? emailOrUsername,
     String? password,
-    String? phoneOrPin,
   }) {
     return TestAccountConfig(
       emailOrUsername: emailOrUsername ?? this.emailOrUsername,
       password: password ?? this.password,
-      phoneOrPin: phoneOrPin ?? this.phoneOrPin,
     );
   }
 }

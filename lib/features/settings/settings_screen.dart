@@ -219,11 +219,6 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   _SettingsTile(
-                    label: 'Auto-delete old tests',
-                    trailingText: '${state.deleteTestsOlderThanDays.value} days',
-                    onTap: () => _showRetentionDialog(context, state),
-                  ),
-                  _SettingsTile(
                     label: 'Delete all local test data',
                     textColor: AppColors.sevCritical,
                     onTap: () {
@@ -336,38 +331,6 @@ class SettingsScreen extends StatelessWidget {
             child: const Text('Close'),
           ),
         ],
-      ),
-    );
-  }
-
-  Future<void> _showRetentionDialog(
-    BuildContext context,
-    TestPilotStateService state,
-  ) async {
-    const options = <int>[7, 30, 90, 365];
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext ctx) => SimpleDialog(
-        backgroundColor: AppColors.surface2,
-        title: const Text('Delete tests older than'),
-        children: options
-            .map(
-              (int days) => SimpleDialogOption(
-                onPressed: () {
-                  state.deleteTestsOlderThanDays.value = days;
-                  Navigator.of(ctx).pop();
-                },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Text('$days days', style: AppTypography.bodyLg),
-                    if (state.deleteTestsOlderThanDays.value == days)
-                      const Icon(Icons.check, color: AppColors.yellow500),
-                  ],
-                ),
-              ),
-            )
-            .toList(),
       ),
     );
   }

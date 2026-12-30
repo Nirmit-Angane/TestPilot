@@ -23,7 +23,6 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final _searchCtrl = TextEditingController();
   bool _onlyCritical = false;
-  bool _thisWeek = false;
 
   @override
   void dispose() {
@@ -64,23 +63,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 children: <Widget>[
                   FilterChip(
                     label: const Text('All apps ▾'),
-                    selected: !_onlyCritical && !_thisWeek,
-                    onSelected: (_) => setState(() {
-                      _onlyCritical = false;
-                      _thisWeek = false;
-                    }),
+                    selected: !_onlyCritical,
+                    onSelected: (_) => setState(() => _onlyCritical = false),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   FilterChip(
                     label: const Text('Has critical bugs'),
                     selected: _onlyCritical,
                     onSelected: (bool v) => setState(() => _onlyCritical = v),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  FilterChip(
-                    label: const Text('This week'),
-                    selected: _thisWeek,
-                    onSelected: (bool v) => setState(() => _thisWeek = v),
                   ),
                 ],
               ),
