@@ -57,6 +57,8 @@ class _TpTextFieldState extends State<TpTextField> {
         : widget.suffixWidget;
 
     return Column(
+      // Only as tall as the field, so a dialog fits its content.
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         if (widget.label != null) ...<Widget>[
