@@ -4,12 +4,19 @@ import 'package:testpilot/engine/explorer/input_factory.dart';
 import 'package:testpilot/engine/perception/perception.dart';
 import 'package:testpilot/engine/perception/screen_model.dart';
 
-ScreenSnapshot _screen(String? value, {bool extra = false}) =>
+ScreenSnapshot _screen(String? value, {bool extra = false, String? title}) =>
     PerceptionEngine.fromRawSnapshot(<String, dynamic>{
       'packageName': 'app',
       'screenWidth': 1080,
       'screenHeight': 2400,
       'nodes': <Object?>[
+        if (title != null)
+          <Object?, Object?>{
+            'nodeId': 't_1',
+            'className': 'android.view.View',
+            'text': title,
+            'bounds': <String, int>{'left': 40, 'top': 100, 'right': 1040, 'bottom': 180},
+          },
         <Object?, Object?>{
           'nodeId': 'n_1',
           'className': 'android.widget.EditText',
@@ -46,6 +53,17 @@ void main() {
     final graph = ScreenGraph();
     expect(next(graph, _screen(null), 1).actionType, ExplorerActionType.type);
     final second = next(graph, _screen('a@b.in', extra: true), 2);
+    expect(second.actionType, isNot(ExplorerActionType.type));
+  });
+
+  test('nor when the screen title changes as well', () {
+    final graph = ScreenGraph();
+    final first = next(graph, _screen(null, title: 'Login'), 1);
+    final second = next(
+      graph,
+      _screen(first.text, extra: true, title: 'Other'),
+      2,
+    );
     expect(second.actionType, isNot(ExplorerActionType.type));
   });
 

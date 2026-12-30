@@ -265,6 +265,9 @@ class ScreenGraph {
   String _fieldId(ScreenSnapshot screen, ElementRef el) =>
       '${screen.title}|${el.key}';
 
+  /// What was typed, by element key, for when the screen's title changes too.
+  final Map<String, Set<String>> _typed = <String, Set<String>>{};
+
   /// [el] with the name it had when first seen, before anything was typed.
   ElementRef fieldAsFirstSeen(ScreenSnapshot screen, ElementRef el) {
     final first = _fields.putIfAbsent(_fieldId(screen, el), () => el);
@@ -288,14 +291,22 @@ class ScreenGraph {
   /// A filled field still shows what was typed, even if the keyboard made the
   /// screen look new. An app that cleared it gets it filled again.
   bool holdsValue(ScreenSnapshot screen, ElementRef el) {
+    final text = el.text;
+    if (text == null || text.isEmpty) return false;
     final id = _fieldId(screen, el);
-    return _filled.contains(id) &&
-        (el.text?.isNotEmpty ?? false) &&
-        el.text != _fields[id]?.text;
+    if (_filled.contains(id) && text != _fields[id]?.text) return true;
+    // A password shows as one dot for each character.
+    final dots = RegExp(r'^•+$').hasMatch(text);
+    return _typed[el.key]?.any(
+          (String v) => text == v || (dots && text.length == v.length),
+        ) ??
+        false;
   }
 
-  void markFilled(ScreenSnapshot screen, ElementRef el) =>
-      _filled.add(_fieldId(screen, el));
+  void markFilled(ScreenSnapshot screen, ElementRef el, String value) {
+    _filled.add(_fieldId(screen, el));
+    _typed.putIfAbsent(el.key, () => <String>{}).add(value);
+  }
 
   /// True once per field, and only after it was filled with a normal value.
   bool takeLongTurn(ScreenSnapshot screen, ElementRef el) {

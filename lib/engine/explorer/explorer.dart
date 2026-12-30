@@ -159,7 +159,7 @@ class RuleBasedExplorer {
         final field = graph.fieldAsFirstSeen(screen, el);
         final input = inputFactory.nextInputFor(field);
         if (input.isNotEmpty) {
-          graph.markFilled(screen, el);
+          graph.markFilled(screen, el, input);
           return ProposedAction(
             actionType: ExplorerActionType.type,
             element: field,
