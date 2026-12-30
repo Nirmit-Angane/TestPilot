@@ -78,6 +78,27 @@ void main() {
     expect(await _run(blankReads: 1), isEmpty);
   });
 
+  test("Android's own not-responding dialog is not a blank screen", () {
+    final dialog = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+      'packageName': _app,
+      'activityName': 'com.android.server.am.AppNotRespondingDialog',
+      'nodes': <Object?>[],
+    });
+    final bugs = OracleRunner().evaluate(
+      before: dialog,
+      after: dialog,
+      lastAction: const ProposedAction(
+        actionType: ExplorerActionType.tap,
+        reason: 'tap',
+      ),
+      lastResult: null,
+      targetPackage: _app,
+      recentSteps: const <String>[],
+      reportedFingerprints: <String>{},
+    );
+    expect(bugs.where((b) => b.title.startsWith('Blank screen')), isEmpty);
+  });
+
   test('NEW-02: a blank screen after Back is not', () {
     final blank = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
       'packageName': _app,

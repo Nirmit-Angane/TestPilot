@@ -155,7 +155,7 @@ class RuleBasedExplorer {
     for (final el in screen.elements) {
       if (!el.editable || !el.enabled) continue;
       final state = graphNode?.elements[el.key];
-      if (state == null || !state.tried) {
+      if ((state == null || !state.tried) && !graph.holdsValue(screen, el)) {
         final field = graph.fieldAsFirstSeen(screen, el);
         final input = inputFactory.nextInputFor(field);
         if (input.isNotEmpty) {

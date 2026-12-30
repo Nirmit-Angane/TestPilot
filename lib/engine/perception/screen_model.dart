@@ -281,6 +281,15 @@ class ScreenGraph {
     );
   }
 
+  /// A filled field still shows what was typed, even if the keyboard made the
+  /// screen look new. An app that cleared it gets it filled again.
+  bool holdsValue(ScreenSnapshot screen, ElementRef el) {
+    final id = _fieldId(screen, el);
+    return _filled.contains(id) &&
+        (el.text?.isNotEmpty ?? false) &&
+        el.text != _fields[id]?.text;
+  }
+
   void markFilled(ScreenSnapshot screen, ElementRef el) =>
       _filled.add(_fieldId(screen, el));
 

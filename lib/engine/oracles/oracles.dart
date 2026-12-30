@@ -103,7 +103,9 @@ class OracleRunner {
         targetPackage.isNotEmpty &&
         after.packageName == targetPackage &&
         after.traits.isBlank &&
-        !after.secure) {
+        !after.secure &&
+        // Android's own dialogs (app not responding) are not the app's screen.
+        !after.activityName.startsWith('com.android.server.')) {
       final fingerprint = 'blank:${after.activityName}';
       if (reportedFingerprints.add(fingerprint)) {
         findings.add(
