@@ -119,7 +119,13 @@ class _SessionVideoPlayerCardState extends State<SessionVideoPlayerCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('Session recording', style: AppTypography.titleSm),
+                    Text(
+                      // Bug clips are written as clip_<bug id>.mp4.
+                      fileName.startsWith('clip_')
+                          ? 'Bug video'
+                          : 'Session recording',
+                      style: AppTypography.titleSm,
+                    ),
                     Text(
                       fileName,
                       style: AppTypography.monoSm,

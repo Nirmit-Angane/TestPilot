@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -109,43 +111,41 @@ class BugDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
             ],
-            // Inline video preview card
-            TpCard(
-              onTap: () => Get.toNamed<void>(AppRoutes.videoClip),
-              child: Row(
-                children: <Widget>[
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.yellow500.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(
-                        AppDimensions.radiusThumbnail,
-                      ),
-                    ),
-                    child: const Icon(
+            // The bug's own clip, or nothing: never another run's recording.
+            if (_hasVideo(bug.videoClipName))
+              TpCard(
+                onTap: () => Get.toNamed<void>(
+                  AppRoutes.videoClip,
+                  arguments: bug.videoClipName,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(
                       Icons.play_arrow,
                       color: AppColors.yellow500,
                       size: 28,
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(bug.videoClipName, style: AppTypography.monoMd),
-                        Text(
-                          '0:10 / ${bug.videoDuration} • Tap for fullscreen',
-                          style: AppTypography.caption,
-                        ),
-                      ],
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        'Play bug video',
+                        style: AppTypography.labelLg,
+                      ),
                     ),
-                  ),
-                  const Icon(Icons.fullscreen, color: AppColors.textSecondary),
-                ],
+                    const Icon(
+                      Icons.fullscreen,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
+              )
+            else
+              TpCard(
+                child: Text(
+                  'No video for this bug',
+                  style: AppTypography.bodyMd,
+                ),
               ),
-            ),
             const SizedBox(height: AppSpacing.md),
             // Before / After comparison
             Row(
@@ -324,4 +324,10 @@ class BugDetailScreen extends StatelessWidget {
       );
     });
   }
+}
+
+bool _hasVideo(String path) {
+  if (path.isEmpty) return false;
+  final file = File(path);
+  return file.existsSync() && file.lengthSync() > 0;
 }

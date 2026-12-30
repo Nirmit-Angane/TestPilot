@@ -610,7 +610,7 @@ class TestExecutionController extends GetxController {
         failedTestCases.value += 1;
         final isCrash = event.type == 'crash_detected';
         final bug = BugReport(
-          id: 'bug_${bugs.length + 1}',
+          id: 'bug_${sessionId.value}_${bugs.length + 1}',
           title: isCrash
               ? 'App crash on ${event.screenName}'
               : 'ANR freeze on ${event.screenName}',
@@ -643,7 +643,7 @@ class TestExecutionController extends GetxController {
         if (event.screenshotPath != null) {
           evidence.add(
             TestEvidence(
-              id: 'ev_${evidence.length + 1}',
+              id: 'ev_${sessionId.value}_${evidence.length + 1}',
               sessionId: sessionId.value,
               bugId: bug.id,
               kind: 'screenshot',
