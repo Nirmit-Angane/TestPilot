@@ -102,8 +102,11 @@ Future<String?> showVoiceGoalSheet(BuildContext context) {
 }
 
 /// 27._ready_to_start_sheet — Pre-flight readiness checklist modal sheet.
-Future<void> showReadyToStartSheet(BuildContext context) {
+Future<void> showReadyToStartSheet(BuildContext context) async {
   final state = Get.find<TestPilotStateService>();
+  await state.refreshPermissions();
+  if (!context.mounted) return;
+  final accessibilityOn = state.accessibilityEnabled.value;
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -148,15 +151,13 @@ Future<void> showReadyToStartSheet(BuildContext context) {
                     : 'Rules-only mode ready',
               ),
               _ReadyCheckItem(
-                icon: state.accessibilityEnabled.value
+                icon: accessibilityOn
                     ? Icons.check_circle
                     : Icons.info_outline,
-                color: state.accessibilityEnabled.value
-                    ? AppColors.success
-                    : AppColors.warning,
-                label: state.accessibilityEnabled.value
+                color: accessibilityOn ? AppColors.success : AppColors.warning,
+                label: accessibilityOn
                     ? 'Accessibility on'
-                    : 'Accessibility checked on launch',
+                    : 'Accessibility is off',
               ),
               const SizedBox(height: AppSpacing.md),
               Container(
@@ -187,9 +188,13 @@ Future<void> showReadyToStartSheet(BuildContext context) {
               ),
               const SizedBox(height: AppSpacing.xl),
               TpPrimaryButton(
-                label: 'Start test',
+                label: accessibilityOn ? 'Start test' : 'Turn on Accessibility',
                 onPressed: () {
                   Navigator.of(ctx).pop();
+                  if (!accessibilityOn) {
+                    Get.toNamed<void>(AppRoutes.permissionAccessibility);
+                    return;
+                  }
                   final target = state.selectedApp.value;
                   final exec = Get.isRegistered<TestExecutionController>()
                       ? Get.find<TestExecutionController>()

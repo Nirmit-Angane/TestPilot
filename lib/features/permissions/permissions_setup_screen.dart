@@ -12,15 +12,39 @@ import '../../shared/widgets/tp_cards.dart';
 import '../../shared/widgets/tp_scaffold.dart';
 
 /// 14._permissions_setup — Step 1 of 2 permissions checklist.
-class PermissionsSetupScreen extends StatelessWidget {
+class PermissionsSetupScreen extends StatefulWidget {
   const PermissionsSetupScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final state = Get.find<TestPilotStateService>();
+  State<PermissionsSetupScreen> createState() => _PermissionsSetupScreenState();
+}
 
+class _PermissionsSetupScreenState extends State<PermissionsSetupScreen>
+    with WidgetsBindingObserver {
+  final state = Get.find<TestPilotStateService>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    state.refreshPermissions();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed) state.refreshPermissions();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Obx(() {
-      final doneCount = state.neededPermissionsDoneCount;
+      final on = state.accessibilityEnabled.value;
 
       return TpScaffold(
         showBack: true,
@@ -31,7 +55,7 @@ class PermissionsSetupScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                '$doneCount of 1 needed permissions done',
+                on ? 'Accessibility is on' : 'Accessibility is off',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -48,7 +72,7 @@ class PermissionsSetupScreen extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.margin),
           children: <Widget>[
             Text(
-              'TestPilot needs these to test your apps. Each one says why.',
+              'TestPilot needs this to test your apps.',
               style: AppTypography.bodyMd,
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -70,35 +94,6 @@ class PermissionsSetupScreen extends StatelessWidget {
                 style: AppTypography.bodyMd,
               ),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Optional', style: AppTypography.titleSm),
-            const SizedBox(height: AppSpacing.sm),
-            _PermissionRow(
-              icon: Icons.screen_share_outlined,
-              title: 'Record the screen',
-              description: 'Saves a video of every bug.',
-              granted: state.screenRecordAllowed.value,
-              isOptional: true,
-              onTap: () => state.screenRecordAllowed.toggle(),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _PermissionRow(
-              icon: Icons.notifications_none,
-              title: 'Notifications',
-              description: 'Tells you when a test finishes.',
-              granted: state.notificationsAllowed.value,
-              isOptional: true,
-              onTap: () => state.notificationsAllowed.toggle(),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _PermissionRow(
-              icon: Icons.battery_saver_outlined,
-              title: 'Unrestricted battery',
-              description: 'Keeps long tests running smoothly.',
-              granted: state.unrestrictedBattery.value,
-              isOptional: true,
-              onTap: () => state.unrestrictedBattery.toggle(),
-            ),
           ],
         ),
       );
@@ -113,7 +108,6 @@ class _PermissionRow extends StatelessWidget {
     required this.description,
     required this.granted,
     required this.onTap,
-    this.isOptional = false,
   });
 
   final IconData icon;
@@ -121,7 +115,6 @@ class _PermissionRow extends StatelessWidget {
   final String description;
   final bool granted;
   final VoidCallback onTap;
-  final bool isOptional;
 
   @override
   Widget build(BuildContext context) {
@@ -153,11 +146,9 @@ class _PermissionRow extends StatelessWidget {
               icon: Icons.check,
             )
           else
-            TpStatusBadge(
-              label: isOptional ? 'Optional' : 'Set up',
-              color: isOptional
-                  ? AppColors.textTertiary
-                  : AppColors.yellow500,
+            const TpStatusBadge(
+              label: 'Set up',
+              color: AppColors.yellow500,
               showDot: false,
             ),
         ],
