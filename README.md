@@ -108,7 +108,7 @@ Designed with TestPilot's **Dark Crash-Test Lab** UI system (`#17181B` graphite 
     </td>
     <td width="50%" valign="top">
       <h3>🎬 Video Clips, Reports &amp; Optional Sync</h3>
-      <p><code>SessionForegroundService</code> keeps tests alive in background while <code>RecorderService</code> (<code>MediaProjection</code>), <code>ClipTrimmer</code>, and <code>LogcatReader</code> capture MP4 bug clips and crash logs. Exports Markdown &amp; PDF reports from local SQLite (<code>sqflite</code>), with optional Auth &amp; <code>SettingsSyncService</code>.</p>
+      <p><code>SessionForegroundService</code> keeps tests alive in background while <code>RecorderService</code> (<code>MediaProjection</code>) and <code>ClipTrimmer</code> capture MP4 bug clips. Exports Markdown &amp; PDF reports from local SQLite (<code>sqflite</code>), with optional Auth &amp; <code>SettingsSyncService</code>.</p>
     </td>
   </tr>
 </table>
@@ -246,7 +246,7 @@ TestPilot/
 │   ├── RecorderService.kt & ClipTrimmer.kt       # MediaProjection capture & MP4 trimming
 │   ├── ApkInspector.kt                           # PackageManager & APK metadata reader
 │   ├── OverlayController.kt                      # Floating telemetry pill & controls
-│   └── LogcatReader.kt                           # Crash & runtime log collection
+│   └── LogcatReader.kt                           # Log reader (not used: Android blocks other apps' logs)
 └── test/                                         # Unit and widget test suites
 ```
 
