@@ -125,6 +125,7 @@ class TestPilotStateService extends GetxService {
       testAccount.value.password,
       testAccount.value.phoneOrPin,
     ],
+    identities: <String>[testAccount.value.emailOrUsername.trim()],
   );
 
   @override

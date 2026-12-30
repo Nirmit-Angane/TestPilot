@@ -190,7 +190,8 @@ Future<void> showFileOnGithubSheet(BuildContext context, {BugFinding? bug}) {
                     title: const Text('2 screenshots'),
                   ),
                   const TpPrivacyNote(
-                    message: 'Test account details are removed.',
+                    message:
+                        'Your test email and password are hidden in the text. Screenshots and videos can still show them.',
                     backgroundColor: AppColors.surface2,
                   ),
                   const SizedBox(height: AppSpacing.lg),

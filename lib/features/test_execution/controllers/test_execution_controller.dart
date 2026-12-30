@@ -58,6 +58,25 @@ class TestExecutionController extends GetxController {
   TestSession? _activeSession;
   SessionLoop? _sessionLoop;
 
+  /// Hides the test account in this session's steps, bugs and saved report.
+  CredentialMasker _masker = const CredentialMasker();
+
+  CredentialMasker _sessionMasker() {
+    final saved = Get.isRegistered<TestPilotStateService>()
+        ? Get.find<TestPilotStateService>().credentialMasker
+        : const CredentialMasker();
+    final cfg = Get.isRegistered<TestConfigurationController>()
+        ? Get.find<TestConfigurationController>()
+        : null;
+    return CredentialMasker(
+      secrets: <String>[...saved.secrets, cfg?.testPassword.value ?? ''],
+      identities: <String>[
+        ...saved.identities,
+        cfg?.testUsername.value.trim() ?? '',
+      ],
+    );
+  }
+
   TestSession? get activeSession => _activeSession;
 
   @override
@@ -92,14 +111,15 @@ class TestExecutionController extends GetxController {
 
     final id = 'sess_${DateTime.now().millisecondsSinceEpoch}';
     _resetState(id: id, appName: resolvedApp.appName, demo: false);
+    _masker = _sessionMasker();
 
     _activeSession = TestSession(
       id: id,
       app: resolvedApp,
-      objective: objective,
+      objective: _masker.mask(objective),
       depth: depth,
       categories: categories,
-      additionalInstructions: additionalInstructions,
+      additionalInstructions: _masker.mask(additionalInstructions),
       environment: 'Android API 30+',
       status: 'running',
       startedAt: DateTime.now(),
@@ -200,15 +220,10 @@ class TestExecutionController extends GetxController {
     final resolvedPass = (stateAcct != null && stateAcct.password.isNotEmpty)
         ? stateAcct.password
         : cfgPass;
-    final resolvedPin = stateAcct?.phoneOrPin ?? '';
     final tryWrongLogins = stateAcct?.tryWrongLogins ?? false;
     final tryTrickyInputs = appState?.tryTrickyInputs.value ?? true;
 
-    final secrets = <String>[
-      if (resolvedPass.isNotEmpty) resolvedPass,
-      if (resolvedPin.isNotEmpty) resolvedPin,
-    ];
-    final masker = CredentialMasker(secrets: secrets);
+    final masker = _masker;
     final inputFactory = resolvedUser.isNotEmpty
         ? InputFactory(
             testEmail: resolvedUser,
@@ -699,20 +714,21 @@ class TestExecutionController extends GetxController {
     _activeSession = TestSession(
       id: base.id,
       app: base.app,
-      objective: base.objective,
+      objective: _masker.mask(base.objective),
       depth: base.depth,
       categories: base.categories,
-      additionalInstructions: base.additionalInstructions,
+      additionalInstructions: _masker.mask(base.additionalInstructions),
       environment: base.environment,
       status: finalStatus,
       startedAt: base.startedAt,
       endedAt: DateTime.now(),
       scenarios: base.scenarios,
-      steps: timelineSteps.toList(),
-      bugs: bugs.toList(),
+      // Native events reach the timeline without passing through the loop.
+      steps: timelineSteps.map(_masker.step).toList(),
+      bugs: bugs.map(_masker.bug).toList(),
       evidence: evidence.toList(),
-      a11yIssues: a11yIssues.toList(),
-      aiObservations: aiObservations.toList(),
+      a11yIssues: _masker.maskAll(a11yIssues),
+      aiObservations: _masker.maskAll(aiObservations),
       isDemoMode: base.isDemoMode,
     );
     try {

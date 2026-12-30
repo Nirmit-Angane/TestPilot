@@ -96,7 +96,8 @@ class TestReportScreen extends StatelessWidget {
                       title: const Text('Include screenshots'),
                     ),
                     const TpPrivacyNote(
-                      message: 'Test account details are never included.',
+                      message:
+                          'Your test email and password are hidden in the report text. Screenshots and videos can still show them.',
                       backgroundColor: AppColors.surface2,
                     ),
                     const SizedBox(height: AppSpacing.lg),

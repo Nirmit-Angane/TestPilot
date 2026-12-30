@@ -84,7 +84,7 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
         children: <Widget>[
           const TpPrivacyNote(
             message:
-                'Use a test account, not your personal one. TestPilot keeps it encrypted on this phone and never shows or uploads it.',
+                'Use a test account, not your personal one. TestPilot does not upload it, and hides it in report text. Screenshots and videos can still show it.',
           ),
           const SizedBox(height: AppSpacing.lg),
           TpTextField(

@@ -89,6 +89,16 @@ class SessionLoop {
     SessionLoopCallbacks callbacks = const SessionLoopCallbacks(),
   }) async {
     _paused = false;
+    // Everything that leaves the loop is masked here, in one place.
+    final out = callbacks;
+    callbacks = SessionLoopCallbacks(
+      onStep: (TestStep s) => out.onStep?.call(masker.step(s)),
+      onBug: (BugReport b) => out.onBug?.call(masker.bug(b)),
+      onA11yIssue: (String i) => out.onA11yIssue?.call(masker.mask(i)),
+      onScreenChanged: (String t) => out.onScreenChanged?.call(masker.mask(t)),
+      onStatusChanged: out.onStatusChanged,
+      onFinished: out.onFinished,
+    );
     _stopped = false;
     _reportedFingerprints.clear();
     _reportedA11yKeys.clear();
