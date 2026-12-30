@@ -148,7 +148,7 @@ void main() {
     });
   }
 
-  testWidgets('C.5 shows ~2.5 GB and 4 GB copy and blocks download when storage < 4 GB',
+  testWidgets('C.5 shows the size and 4 GB need once and blocks download when storage < 4 GB',
       (WidgetTester tester) async {
     mockDeviceFreeBytes(2 * 1024 * 1024 * 1024); // 2 GB free (< 4 GB)
 
@@ -182,8 +182,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('about 2.5 GB'), findsOneWidget);
-    expect(find.textContaining('at least 4 GB free'), findsWidgets);
+    expect(find.textContaining('2.48 GB'), findsOneWidget);
+    expect(find.textContaining('Needs 4 GB free'), findsOneWidget);
     expect(find.textContaining('1.4 GB'), findsNothing);
     expect(find.text('Need at least 4 GB free'), findsWidgets);
     expect(find.text('Download model'), findsNothing);

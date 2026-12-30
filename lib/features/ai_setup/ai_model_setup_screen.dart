@@ -134,10 +134,7 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
 
       final modelTitle = manifest?.name.isNotEmpty == true
           ? manifest!.name
-          : 'Gemma 4 E2B (LiteRT-LM)';
-      final runtimeLabel = manifest?.runtime.isNotEmpty == true
-          ? manifest!.runtime
-          : fallbackSpec.runtimeLabel;
+          : 'Gemma 4 E2B';
       final expectedBytes = _modelManager.expectedModelSizeBytes;
       final targetSizeLabel = expectedBytes > 0
           ? _formatSizeGb(expectedBytes)
@@ -161,7 +158,7 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
                   ? 'Loading'
                   : (isDownloading
                       ? '$pct%'
-                      : (isPaused ? 'Paused' : runtimeLabel))));
+                      : (isPaused ? 'Paused' : 'Not downloaded'))));
       final badgeColor = ready
           ? AppColors.success
           : (downloadErr != null
@@ -197,7 +194,7 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
             Text('Set up the on-device AI', style: AppTypography.titleLg),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'TestPilot downloads Gemma 4 E2B once (about 2.5 GB, requires at least 4 GB free). After that, tests run offline — and rules-only mode always works without it.',
+              'Download it once. After that, tests run offline.',
               style: AppTypography.bodyMd,
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -207,7 +204,7 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    modelTitle,
+                    modelTitle.replaceAll(' (LiteRT-LM)', ''),
                     style: AppTypography.monoMd.copyWith(
                       fontWeight: FontWeight.w500,
                     ),
@@ -215,15 +212,14 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
                   const SizedBox(height: AppSpacing.xs),
                   TpStatusBadge(label: badgeLabel, color: badgeColor),
                   const SizedBox(height: AppSpacing.md),
-                  Text(
-                    ready ? 'Model ready' : _modelManager.statusMessage.value,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: ready
-                          ? AppColors.success
-                          : AppColors.textPrimary,
-                      fontWeight: ready ? FontWeight.w600 : FontWeight.w400,
+                  // The badge already says the state; this adds news only.
+                  if (!ready && _modelManager.statusMessage.value.isNotEmpty)
+                    Text(
+                      _modelManager.statusMessage.value,
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
                   if (manifest != null && !manifest.isPlaceholder) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -382,8 +378,8 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
                       if (!isDownloading && !isVerifying && !isLoadingModel)
                         TpSecondaryButton(
                           label: ready
-                              ? 'Replace local model'
-                              : 'Stage local model file',
+                              ? 'Replace model'
+                              : 'Use a file on this phone',
                           expand: false,
                           onPressed: () async {
                             final ok =
@@ -418,7 +414,7 @@ class _AiModelSetupScreenState extends State<AiModelSetupScreen>
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
-                      'Rules-only mode is always built in — TestPilot can explore apps and catch crashes even without downloading the AI model.',
+                      'Tests also work without the AI model.',
                       style: AppTypography.bodyMd.copyWith(
                         color: AppColors.textPrimary,
                       ),

@@ -81,7 +81,7 @@ class OnDeviceAiProvider implements AIProvider, AiActionAdvisor {
         providerName: 'Gemma 4 E2B',
         isAvailable: false,
         unavailableReason:
-            'On-device model is staged, but the Android inference bridge is unavailable; used rule-based planner.',
+            'The AI model is downloaded but cannot run here; used rule-based planner.',
       );
     }
 
@@ -142,7 +142,7 @@ class OnDeviceAiProvider implements AIProvider, AiActionAdvisor {
         providerName: 'Gemma 4 E2B',
         isAvailable: false,
         unavailableReason: e.isNotImplemented
-            ? 'On-device model is staged, but native LiteRT-LM runtime is unavailable here; used rule-based planner.'
+            ? 'The AI model is downloaded but cannot run here; used rule-based planner.'
             : 'On-device model lost communication (${e.message}); used rule-based planner.',
       );
     } catch (e) {

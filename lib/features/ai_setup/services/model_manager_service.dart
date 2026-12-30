@@ -108,7 +108,7 @@ class ModelManagerService extends GetxService {
   final RxnString manifestError = RxnString();
   final RxnString downloadError = RxnString();
   final RxString statusMessage =
-      'Checking on-device AI model (rules-only mode ready).'.obs;
+      'Checking the AI model.'.obs;
 
   StreamSubscription<NativeEvent>? _nativeEventSub;
   CancelToken? _activeCancelToken;
@@ -281,7 +281,7 @@ class ModelManagerService extends GetxService {
         statusMessage.value = downloadError.value!;
       } else {
         statusMessage.value =
-            'No local model staged; rules-only mode is active.';
+            '';
       }
     } finally {
       isChecking.value = false;
@@ -357,7 +357,7 @@ class ModelManagerService extends GetxService {
           : e.userFriendlyMessage();
     } catch (_) {
       manifestError.value =
-          'Could not load model manifest. Rules-only mode is still available.';
+          'Could not load the model details.';
     } finally {
       isFetchingManifest.value = false;
     }
@@ -415,7 +415,7 @@ class ModelManagerService extends GetxService {
     }
     if (entry == null || entry.isPlaceholder) {
       final msg = manifestError.value ??
-          'Model manifest is unavailable. Rules-only mode is active.';
+          'The model details are not available.';
       downloadError.value = msg;
       statusMessage.value = msg;
       return false;
@@ -995,7 +995,7 @@ class ModelManagerService extends GetxService {
     isModelLoaded.value = false;
     downloadError.value = null;
     _syncGlobalAiReady(false);
-    statusMessage.value = 'Cleared local model; rules-only mode is active.';
+    statusMessage.value = 'Model removed.';
   }
 
   void _syncGlobalAiReady(bool ready) {
