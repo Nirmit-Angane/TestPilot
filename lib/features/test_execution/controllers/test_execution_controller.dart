@@ -21,6 +21,9 @@ import '../../test_configuration/controllers/test_configuration_controller.dart'
 /// Coordinates real native test execution via `testpilot/native` &
 /// `testpilot/events` and persists session outcomes to SQLite.
 class TestExecutionController extends GetxController {
+  /// The status `SessionLoop` reports when it pauses on an OTP screen.
+  static const String otpStatus = 'Paused (OTP required)';
+
   TestExecutionController({
     required this.nativeBridge,
     required this.database,
@@ -355,6 +358,8 @@ class TestExecutionController extends GetxController {
           },
           onStatusChanged: (String status) {
             sessionStatus.value = status;
+            // The loop paused itself; show Resume and stop the clock.
+            if (status == otpStatus) isPaused.value = true;
           },
           onFinished: (String reason) => endReason.value = reason,
         ),

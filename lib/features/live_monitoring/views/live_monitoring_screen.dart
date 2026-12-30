@@ -180,6 +180,14 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                     'Session: ${_exec.sessionId.value}',
                     style: AppTypography.monoSm,
                   ),
+                  if (_exec.sessionStatus.value ==
+                      TestExecutionController.otpStatus)
+                    Text(
+                      'Type the code in the app, then tap Resume.',
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   if (_exec.endReason.value != null)
                     Text(_exec.endReason.value!, style: AppTypography.bodyMd),
                   const SizedBox(height: AppSpacing.md),
