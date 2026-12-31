@@ -438,4 +438,20 @@ void main() {
     await tester.pumpWidget(_app(const TestAccountScreen()));
     expect(find.text('Remove account'), findsNothing);
   });
+
+  testWidgets('UI-043: the keyboard does not cover Save account', (
+    tester,
+  ) async {
+    _smallPhone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    _stateWithRun('completed');
+    await tester.pumpWidget(_app(const TestAccountScreen()));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.byType(FilledButton)).dy,
+      lessThanOrEqualTo(340),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

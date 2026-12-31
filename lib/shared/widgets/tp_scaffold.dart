@@ -80,7 +80,15 @@ class TpScaffold extends StatelessWidget {
         body: SafeArea(child: body),
         bottomNavigationBar: bottomNavIndex != null
             ? _TpBottomNav(currentIndex: bottomNavIndex!)
-            : bottomBar,
+            // Scaffold leaves this bar behind the keyboard, so lift it.
+            : (bottomBar == null
+                  ? null
+                  : Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: bottomBar,
+                    )),
       ),
     );
   }
