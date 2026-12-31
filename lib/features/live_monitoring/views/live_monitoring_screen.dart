@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/plain_text.dart';
 import '../../../shared/widgets/session_video_player_card.dart';
 import '../../../shared/widgets/tp_badges.dart';
 import '../../../shared/widgets/tp_buttons.dart';
@@ -262,7 +263,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                           ],
                         ),
                         Text(
-                          'Screen: ${_exec.currentScreen.value}',
+                          'Screen: ${plainNames(_exec.currentScreen.value)}',
                           style: AppTypography.monoSm,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -365,7 +366,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
-                                '— ${step.action}',
+                                '— ${plainNames(step.action)}',
                                 style: AppTypography.bodyMd.copyWith(
                                   color: AppColors.textPrimary,
                                 ),
@@ -373,7 +374,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                               if (step.detail.isNotEmpty) ...<Widget>[
                                 const SizedBox(height: 2),
                                 Text(
-                                  step.detail,
+                                  plainNames(step.detail),
                                   style: AppTypography.caption.copyWith(
                                     color: step.status == 'warning' ||
                                             step.status == 'failed'
@@ -420,8 +421,8 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(bug.title, style: AppTypography.titleSm),
-                        Text(bug.actualResult, style: AppTypography.bodyMd),
+                        Text(plainNames(bug.title), style: AppTypography.titleSm),
+                        Text(plainNames(bug.actualResult), style: AppTypography.bodyMd),
                       ],
                     ),
                   ),

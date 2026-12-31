@@ -234,10 +234,10 @@ void main() {
     await tester.tap(find.text('Steps (1)'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Step 10 • CreateAccountConfirmationActivity'),
+      find.text('Step 10 • Create Account Confirmation screen'),
       findsOneWidget,
     );
-    expect(find.text('FrameLayout screen detected'), findsOneWidget);
+    expect(find.text('Screen opened'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

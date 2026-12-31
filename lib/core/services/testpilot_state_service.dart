@@ -11,6 +11,7 @@ import '../../engine/safety/credential_masker.dart';
 import '../../engine/session_loop.dart';
 import '../database/testpilot_database.dart';
 import '../models/qa_models.dart';
+import '../utils/plain_text.dart';
 import 'native_bridge_service.dart';
 import 'storage_service.dart';
 import '../../shared/widgets/tp_snack.dart';
@@ -290,11 +291,6 @@ class TestPilotStateService extends GetxService {
 
   /// Shows 'FrameLayout', not 'android.widget.FrameLayout'. Only a capitalised
   /// last part counts, so web and email addresses are left alone.
-  static String _shortName(String text) => text.replaceAllMapped(
-    RegExp(r'\b(?:[a-z_]\w*\.){2,}([A-Z]\w*)'),
-    (Match m) => m[1]!,
-  );
-
   TestRunRecord _sessionToRunRecord(
     TestSession session, {
     String? blockedMessage,
@@ -335,15 +331,15 @@ class TestPilotStateService extends GetxService {
       final vidRem = (tsSec % 60).toString().padLeft(2, '0');
       return BugFinding(
         id: b.id,
-        title: b.title,
+        title: plainNames(b.title),
         severity: sev,
         stepNumber: b.reproductionSteps.length,
         screenName: b.screenName.isNotEmpty
-            ? _shortName(b.screenName)
+            ? plainNames(b.screenName)
             : 'Unknown',
-        errorBanner: b.description,
+        errorBanner: plainNames(b.description),
         expected: b.expectedResult,
-        actual: b.actualResult,
+        actual: plainNames(b.actualResult),
         aiHypothesis: b.verificationStatus,
         videoClipName: session.evidence
                 .firstWhereOrNull((TestEvidence e) =>
@@ -357,7 +353,7 @@ class TestPilotStateService extends GetxService {
         freeMemory: '—',
         temperature: '—',
         battery: '—',
-        stepsToReproduce: b.reproductionSteps,
+        stepsToReproduce: b.reproductionSteps.map(plainNames).toList(),
       );
     }).toList();
 
@@ -373,9 +369,9 @@ class TestPilotStateService extends GetxService {
       return TestStepRecord(
         stepNumber: st.stepNumber,
         timestamp: '$m:$s',
-        actionLabel: _shortName(st.action),
-        screenName: _shortName(st.screenName),
-        detail: st.detail,
+        actionLabel: plainNames(st.action),
+        screenName: plainNames(st.screenName),
+        detail: plainNames(st.detail),
         status: status,
       );
     }).toList();
