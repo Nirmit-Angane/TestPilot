@@ -288,7 +288,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                     const SizedBox(height: AppSpacing.md),
                     if (isOff) ...<Widget>[
                       TpSecondaryButton(
-                        label: 'Open Accessibility settings',
+                        label: 'Turn on Accessibility',
                         onPressed: Get.find<TestPilotStateService>()
                             .openAccessibilitySettings,
                       ),

@@ -212,7 +212,14 @@ class TestExecutionController extends GetxController {
       isRunning.value = false;
       sessionStatus.value = 'Could not start';
       errorCode.value = e.code;
-      errorMessage.value = e.message;
+      // Plain words: platform messages can carry class names.
+      errorMessage.value =
+          const <String>[
+            'accessibility_disabled',
+            'service_not_connected',
+          ].contains(e.code)
+          ? 'Accessibility is off. Turn on TestPilot, then try again.'
+          : 'Check that the app is still installed, then try again.';
       await _stopNativeAfterError(id);
       // It never started, so there is no run to save.
       await _persistSessionSnapshot('failed', save: false);
@@ -396,7 +403,7 @@ class TestExecutionController extends GetxController {
       _elapsedTimer?.cancel();
       sessionStatus.value = 'Error';
       errorCode.value = e?.code ?? 'unexpected';
-      errorMessage.value = e?.message ?? 'The test stopped because of an error.';
+      errorMessage.value = 'The test stopped because of an error.';
       await _stopNativeAfterError(sessionId);
       await _persistSessionSnapshot('failed');
     }
@@ -666,7 +673,7 @@ class TestExecutionController extends GetxController {
     _eventSub = nativeBridge.nativeEvents.listen(
       handleNativeEvent,
       onError: (Object error) {
-        errorMessage.value = error.toString();
+        errorMessage.value = 'The test stopped because of an error.';
       },
     );
   }
