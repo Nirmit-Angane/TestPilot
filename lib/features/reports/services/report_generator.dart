@@ -48,8 +48,8 @@ class ReportGenerator {
       ..writeln()
       ..writeln(
         session.isDemoMode
-            ? '> **Notice:** Executed in Demo Mode (simulated events for UI verification).'
-            : '> **Generated from recorded native TestPilot session evidence.**',
+            ? '**Notice:** Executed in Demo Mode (simulated events for UI verification).'
+            : '**Generated from recorded native TestPilot session evidence.**',
       )
       ..writeln()
       ..writeln('## 1. Session Information')
