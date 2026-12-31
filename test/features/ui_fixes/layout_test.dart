@@ -336,4 +336,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('0 bugs')).dx, 20);
   });
+
+  testWidgets('UI-062: an arrow shows that the report tabs scroll', (
+    tester,
+  ) async {
+    _smallPhone(tester);
+    _stateWithRun('completed').selectedRunId.value = 's1';
+    await tester.pumpWidget(_app(const TestReportScreen()));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    await tester.drag(find.byType(TabBar), const Offset(-2000, 0));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

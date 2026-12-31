@@ -163,19 +163,21 @@ class TestReportScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                indicatorColor: AppColors.yellow500,
-                labelColor: AppColors.yellow500,
-                unselectedLabelColor: AppColors.textSecondary,
-                tabs: <Widget>[
-                  Tab(text: 'Bugs (${run.bugs.length})'),
-                  Tab(text: 'Steps (${run.steps.length})'),
-                  Tab(text: 'Possible (${run.possibleBugs.length})'),
-                  const Tab(text: 'Screens'),
-                  const Tab(text: 'Performance'),
-                ],
+              _MoreTabsHint(
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  indicatorColor: AppColors.yellow500,
+                  labelColor: AppColors.yellow500,
+                  unselectedLabelColor: AppColors.textSecondary,
+                  tabs: <Widget>[
+                    Tab(text: 'Bugs (${run.bugs.length})'),
+                    Tab(text: 'Steps (${run.steps.length})'),
+                    Tab(text: 'Possible (${run.possibleBugs.length})'),
+                    const Tab(text: 'Screens'),
+                    const Tab(text: 'Performance'),
+                  ],
+                ),
               ),
               Expanded(
                 child: TabBarView(
@@ -193,6 +195,72 @@ class TestReportScreen extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+/// Fades the right edge and shows an arrow while more tabs are off screen.
+class _MoreTabsHint extends StatefulWidget {
+  const _MoreTabsHint({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_MoreTabsHint> createState() => _MoreTabsHintState();
+}
+
+class _MoreTabsHintState extends State<_MoreTabsHint> {
+  bool _more = false;
+
+  bool _update(ScrollMetrics metrics) {
+    final more = metrics.extentAfter > 1;
+    if (more != _more) {
+      // Metrics can arrive during layout, so wait for the frame to end.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _more = more);
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: <Widget>[
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) => _update(n.metrics),
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (n) => _update(n.metrics),
+            child: widget.child,
+          ),
+        ),
+        if (_more)
+          Positioned(
+            top: 0,
+            right: 0,
+            bottom: 0,
+            // Touches still reach the tabs under it.
+            child: IgnorePointer(
+              child: Container(
+                width: 40,
+                alignment: Alignment.centerRight,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: <Color>[
+                      AppColors.surface1.withValues(alpha: 0),
+                      AppColors.surface1,
+                    ],
+                  ),
+                ),
+                child: const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
