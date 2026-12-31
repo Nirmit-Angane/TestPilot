@@ -274,13 +274,16 @@ class _BugsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     if (run.bugs.isEmpty) {
       return Center(
-        child: Text(
-          run.didNotRun
-              ? 'This test did not run, so nothing was checked.'
-              : (run.statusLabel == 'Failed'
-                    ? 'The test ended with an error. No bugs were recorded.'
-                    : 'No bugs detected in this run.'),
-          style: AppTypography.bodyMd,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.margin),
+          child: Text(
+            run.didNotRun
+                ? 'This test did not run, so nothing was checked.'
+                : (run.statusLabel == 'Failed'
+                      ? 'The test ended with an error. No bugs were recorded.'
+                      : 'No bugs detected in this run.'),
+            style: AppTypography.bodyMd,
+          ),
         ),
       );
     }
@@ -377,9 +380,12 @@ class _StepsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     if (run.steps.isEmpty) {
       return Center(
-        child: Text(
-          run.blockedMessage ?? 'No steps recorded in this run.',
-          style: AppTypography.bodyMd,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.margin),
+          child: Text(
+            run.blockedMessage ?? 'No steps recorded in this run.',
+            style: AppTypography.bodyMd,
+          ),
         ),
       );
     }
