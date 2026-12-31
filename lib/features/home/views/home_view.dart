@@ -36,11 +36,17 @@ class HomeView extends StatelessWidget {
         ),
         title: 'TestPilot',
         actions: <Widget>[
-          GestureDetector(
-            onTap: () => Get.toNamed<void>(AppRoutes.aiSetup),
-            child: TpStatusBadge(
-              label: aiReady ? 'AI ready' : 'Setup AI',
-              color: aiReady ? AppColors.success : AppColors.warning,
+          Padding(
+            // TpScaffold adds 8; together they make the page margin.
+            padding: const EdgeInsets.only(
+              right: AppSpacing.margin - AppSpacing.sm,
+            ),
+            child: GestureDetector(
+              onTap: () => Get.toNamed<void>(AppRoutes.aiSetup),
+              child: TpStatusBadge(
+                label: aiReady ? 'AI ready' : 'Setup AI',
+                color: aiReady ? AppColors.success : AppColors.warning,
+              ),
             ),
           ),
         ],

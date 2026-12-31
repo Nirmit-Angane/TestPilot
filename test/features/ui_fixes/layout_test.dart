@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -21,6 +22,7 @@ import 'package:testpilot/features/test_creation/test_creation_sheets.dart';
 import 'package:testpilot/features/test_results/test_report_screen.dart';
 import 'package:testpilot/core/theme/app_colors.dart';
 import 'package:testpilot/core/theme/app_theme.dart';
+import 'package:testpilot/shared/widgets/tp_badges.dart';
 import 'package:testpilot/shared/widgets/tp_buttons.dart';
 import 'package:testpilot/shared/widgets/tp_snack.dart';
 
@@ -309,4 +311,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('UI-053: Home lines up and Import APK is whole', (tester) async {
+    _smallPhone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    _stateWithRun('completed');
+    await tester.pumpWidget(_app(const HomeView()));
+    await tester.pumpAndSettle();
+    final badge = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byType(TpStatusBadge),
+    );
+    expect(tester.getTopRight(badge).dx, 300);
+    final label = tester.renderObject<RenderParagraph>(find.text('Import APK'));
+    expect(label.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+  });
 }
