@@ -13,6 +13,7 @@ import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/core/services/storage_service.dart';
 import 'package:testpilot/core/services/testpilot_state_service.dart';
+import 'package:testpilot/features/bug_management/bug_detail_screen.dart';
 import 'package:testpilot/features/ai_setup/ai_model_setup_screen.dart';
 import 'package:testpilot/features/ai_setup/services/model_manager_service.dart';
 import 'package:testpilot/features/history/history_screen.dart';
@@ -57,7 +58,7 @@ TestExecutionController _liveRun() {
 }
 
 /// A state with one finished run of a long-named app.
-TestPilotStateService _stateWithRun(String status) {
+TestPilotStateService _stateWithRun(String status, {bool bug = false}) {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final state = Get.put(
     TestPilotStateService(
@@ -96,7 +97,21 @@ TestPilotStateService _stateWithRun(String status) {
           status: 'passed',
         ),
       ],
-      bugs: const <BugReport>[],
+      bugs: <BugReport>[
+        if (bug)
+          const BugReport(
+            id: 'b1',
+            title: 'App crash on the Create account screen',
+            description: 'BuggyShop keeps stopping',
+            severity: 'Critical',
+            screenName: 'com.example.buggyshop.CreateAccountActivity',
+            reproductionSteps: <String>['Tap "Create account"'],
+            expectedResult: 'The app stays open.',
+            actualResult: '',
+            confidence: 1,
+            verificationStatus: 'Confirmed failure',
+          ),
+      ],
       evidence: const <TestEvidence>[],
     ),
   );
@@ -350,4 +365,50 @@ void main() {
     expect(find.byIcon(Icons.chevron_right), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('UI-125: bug detail shows only what was recorded', (
+    tester,
+  ) async {
+    _stateWithRun('completed', bug: true).selectedRunId.value = 's1';
+    await tester.pumpWidget(_app(const BugDetailScreen()));
+    await tester.pumpAndSettle();
+    final texts = tester
+        .widgetList<Text>(find.byType(Text, skipOffstage: false))
+        .map((t) => t.data ?? '')
+        .join('|');
+    for (final fake in <String>[
+      'Form filled',
+      'What TestPilot thinks',
+      'Free memory',
+      'Android Device',
+      'Actual|',
+    ]) {
+      expect(texts, isNot(contains(fake)));
+    }
+  });
+
+  for (final scale in <double>[1.3, 2]) {
+    testWidgets('UI-102: bug detail fits 320 dp at scale $scale', (
+      tester,
+    ) async {
+      _smallPhone(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      _stateWithRun('completed', bug: true).selectedRunId.value = 's1';
+      await tester.pumpWidget(_app(const BugDetailScreen()));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 8; i++) {
+        await tester.drag(find.byType(ListView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+      }
+      for (final label in <String>['Open', 'Fixed', 'Not a bug']) {
+        final text = tester.renderObject<RenderParagraph>(find.text(label));
+        expect(
+          text.size.width,
+          greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity) - 1),
+          reason: '$label is cut',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

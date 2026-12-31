@@ -180,10 +180,12 @@ class BugDetailScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            Row(
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 TpSeverityBadge(severity: bug.severity),
-                const SizedBox(width: AppSpacing.sm),
                 Text(
                   'Step ${bug.stepNumber} — ${bug.screenName}',
                   style: AppTypography.monoSm,
@@ -197,7 +199,12 @@ class BugDetailScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  Text('Steps to reproduce', style: AppTypography.titleSm),
+                  Expanded(
+                    child: Text(
+                      'Steps to reproduce',
+                      style: AppTypography.titleSm,
+                    ),
+                  ),
                   IconButton(
                     onPressed: () {
                       Clipboard.setData(
@@ -266,36 +273,66 @@ class BugDetailScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text('Status', style: AppTypography.titleSm),
             const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: <({BugStatus status, String label})>[
-                (status: BugStatus.open, label: 'Open'),
-                (status: BugStatus.fixed, label: 'Fixed'),
-                (status: BugStatus.notABug, label: 'Not a bug'),
-              ].map((entry) {
-                final selected = bug.status == entry.status;
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.xs),
-                    child: ChoiceChip(
-                      label: Text(entry.label),
-                      selected: selected,
-                      onSelected: (_) =>
-                          state.updateBugStatus(bug.id, entry.status),
-                      selectedColor: AppColors.yellow500,
-                      labelStyle: AppTypography.labelMd.copyWith(
-                        color: selected
-                            ? AppColors.textOnYellow
-                            : AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
+            _StatusChips(
+              selected: bug.status,
+              onSelected: (BugStatus status) =>
+                  state.updateBugStatus(bug.id, status),
             ),
           ],
         ),
       );
     });
+  }
+}
+
+/// Three equal chips, or wrapped ones when a third is too narrow for a label.
+class _StatusChips extends StatelessWidget {
+  const _StatusChips({required this.selected, required this.onSelected});
+
+  final BugStatus selected;
+  final ValueChanged<BugStatus> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final narrow =
+            box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 300;
+        final chips = <Widget>[
+          for (final (BugStatus status, String label) in const <(
+            BugStatus,
+            String,
+          )>[
+            (BugStatus.open, 'Open'),
+            (BugStatus.fixed, 'Fixed'),
+            (BugStatus.notABug, 'Not a bug'),
+          ])
+            ChoiceChip(
+              label: Text(label),
+              selected: selected == status,
+              onSelected: (_) => onSelected(status),
+              selectedColor: AppColors.yellow500,
+              labelStyle: AppTypography.labelMd.copyWith(
+                color: selected == status
+                    ? AppColors.textOnYellow
+                    : AppColors.textPrimary,
+              ),
+            ),
+        ];
+        if (narrow) return Wrap(spacing: AppSpacing.xs, children: chips);
+        return Row(
+          children: <Widget>[
+            for (final chip in chips)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.xs),
+                  child: chip,
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 
