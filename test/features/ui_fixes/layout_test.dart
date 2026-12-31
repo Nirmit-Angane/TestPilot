@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/shared/models/app_models.dart';
+import 'package:testpilot/features/test_creation/new_test_setup_screen.dart';
+import 'package:testpilot/features/test_creation/choose_app_screen.dart';
 import 'package:testpilot/features/test_creation/test_account_screen.dart';
 import 'package:testpilot/features/video_replay/video_clip_player_screen.dart';
 import 'package:testpilot/core/constants/channel_constants.dart';
@@ -454,4 +457,36 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  const longApp = TargetApp(
+    id: 'com.example.buggyshop.deluxe.staging',
+    name: 'BuggyShop Deluxe',
+    packageName: 'com.example.buggyshop.deluxe.staging',
+    version: '10.20.30',
+    isDebug: true,
+    lastTestedLabel: 'Yesterday 23:59',
+  );
+
+  for (final scale in <double>[1.3, 2]) {
+    for (final (name, screen) in <(String, Widget)>[
+      ('Choose app', const ChooseAppScreen()),
+      ('New test', const NewTestSetupScreen()),
+    ]) {
+      testWidgets('UI-116: $name fits 320 dp at scale $scale', (tester) async {
+        _smallPhone(tester);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        final state = _stateWithRun('completed');
+        state.selectedApp.value = longApp;
+        await tester.pumpWidget(_app(screen));
+        await tester.pump(const Duration(seconds: 1));
+        state.installedApps.assignAll(<TargetApp>[longApp]);
+        await tester.pump(const Duration(seconds: 1));
+        final package = tester.widget<Text>(
+          find.text(longApp.packageName).first,
+        );
+        expect(package.maxLines, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }

@@ -158,7 +158,12 @@ class _NewTestSetupScreenState extends State<NewTestSetupScreen> {
                           '${app.name} ${app.version}${app.isDebug ? ' (debug)' : ''}',
                           style: AppTypography.titleSm,
                         ),
-                        Text(app.packageName, style: AppTypography.monoSm),
+                        Text(
+                          app.packageName,
+                          style: AppTypography.monoSm,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
                   ),

@@ -195,36 +195,43 @@ class _ChooseAppScreenState extends State<ChooseAppScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Row(
+                              Wrap(
+                                spacing: AppSpacing.sm,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: <Widget>[
-                                  Flexible(
-                                    child: Text(
-                                      '${app.name} ${app.version}',
-                                      style: AppTypography.labelLg,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  Text(
+                                    '${app.name} ${app.version}',
+                                    style: AppTypography.labelLg,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  if (app.isDebug) ...<Widget>[
-                                    const SizedBox(width: AppSpacing.sm),
+                                  if (app.isDebug)
                                     const TpStatusBadge(
                                       label: 'Debug',
                                       color: AppColors.info,
                                       showDot: false,
                                     ),
-                                  ],
                                 ],
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 app.packageName,
                                 style: AppTypography.monoSm,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
                         ),
-                        Text(
-                          app.lastTestedLabel,
-                          style: AppTypography.caption,
+                        const SizedBox(width: AppSpacing.sm),
+                        // Capped, so large text cannot squeeze out the name.
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 96),
+                          child: Text(
+                            app.lastTestedLabel,
+                            style: AppTypography.caption,
+                            textAlign: TextAlign.end,
+                          ),
                         ),
                       ],
                     ),
@@ -244,10 +251,12 @@ class _ChooseAppScreenState extends State<ChooseAppScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  Text(
-                    'Show system apps',
-                    style: AppTypography.bodyMd.copyWith(
-                      color: AppColors.textPrimary,
+                  Expanded(
+                    child: Text(
+                      'Show system apps',
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
                   Switch(
