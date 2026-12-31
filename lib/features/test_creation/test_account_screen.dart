@@ -60,14 +60,17 @@ class _TestAccountScreenState extends State<TestAccountScreen> {
                 Get.back<void>();
               },
             ),
-            const SizedBox(height: AppSpacing.sm),
-            TpDangerButton(
-              label: 'Remove account',
-              onPressed: () {
-                state.testAccount.value = const TestAccountConfig();
-                Get.back<void>();
-              },
-            ),
+            if (state.testAccount.value.isConfigured ||
+                state.testAccount.value.password.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              TpDangerButton(
+                label: 'Remove account',
+                onPressed: () {
+                  state.testAccount.value = const TestAccountConfig();
+                  Get.back<void>();
+                },
+              ),
+            ],
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/features/test_creation/test_account_screen.dart';
 import 'package:testpilot/features/video_replay/video_clip_player_screen.dart';
 import 'package:testpilot/core/constants/channel_constants.dart';
 import 'package:testpilot/core/database/testpilot_database.dart';
@@ -430,5 +431,11 @@ void main() {
   test('UI-126: an explore run is not labelled Goal', () {
     final state = _stateWithRun('completed', objective: 'Autonomous exploration');
     expect(state.testRuns.single.modeLabel, 'Explore');
+  });
+
+  testWidgets('UI-061: Remove account only when one is saved', (tester) async {
+    _stateWithRun('completed');
+    await tester.pumpWidget(_app(const TestAccountScreen()));
+    expect(find.text('Remove account'), findsNothing);
   });
 }
