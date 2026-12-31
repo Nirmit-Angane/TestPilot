@@ -5,6 +5,9 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:testpilot/core/constants/channel_constants.dart';
+import 'package:testpilot/core/database/testpilot_database.dart';
+import 'package:testpilot/features/live_monitoring/views/live_monitoring_screen.dart';
+import 'package:testpilot/features/test_execution/controllers/test_execution_controller.dart';
 import 'package:testpilot/core/models/qa_models.dart';
 import 'package:testpilot/core/services/native_bridge_service.dart';
 import 'package:testpilot/core/services/storage_service.dart';
@@ -31,6 +34,25 @@ void _smallPhone(WidgetTester tester) {
 }
 
 Widget _app(Widget home) => GetMaterialApp(theme: AppTheme.dark, home: home);
+
+TestExecutionController _liveRun() {
+  final exec = Get.put(
+    TestExecutionController(
+      nativeBridge: Get.put(NativeBridgeService()),
+      database: TestPilotDatabase(),
+    ),
+    permanent: true,
+  );
+  exec
+    ..targetAppName.value = 'BuggyShop Deluxe'
+    ..sessionStatus.value = TestExecutionController.otpStatus
+    ..currentScreen.value = 'com.example.buggyshop.CreateAccountActivity'
+    ..isRunning.value = true
+    ..isPaused.value = true
+    ..errorCode.value = 'accessibility_disabled'
+    ..errorMessage.value = 'x';
+  return exec;
+}
 
 /// A state with one finished run of a long-named app.
 TestPilotStateService _stateWithRun(String status) {
@@ -269,4 +291,22 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
+
+  for (final scale in <double>[1.3, 2]) {
+    testWidgets('UI-102: Live monitoring fits 320 dp at scale $scale', (
+      tester,
+    ) async {
+      _smallPhone(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      _stateWithRun('completed');
+      _liveRun();
+      await tester.pumpWidget(_app(const LiveMonitoringScreen()));
+      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

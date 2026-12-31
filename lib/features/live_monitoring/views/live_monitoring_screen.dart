@@ -166,26 +166,30 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: <Widget>[
+                        Text(
                           _exec.targetAppName.value.isEmpty
                               ? 'Target app'
                               : _exec.targetAppName.value,
                           style: AppTypography.titleMd,
                         ),
-                      ),
-                      TpStatusBadge(
-                        label: _exec.sessionStatus.value,
-                        color: _exec.isRunning.value
-                            ? AppColors.yellow500
-                            : (_exec.errorMessage.value != null
-                                ? AppColors.sevCritical
-                                : AppColors.success),
-                      ),
-                    ],
+                        TpStatusBadge(
+                          label: _exec.sessionStatus.value,
+                          color: _exec.isRunning.value
+                              ? AppColors.yellow500
+                              : (_exec.errorMessage.value != null
+                                  ? AppColors.sevCritical
+                                  : AppColors.success),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 4),
                   if (_exec.sessionStatus.value ==
@@ -226,35 +230,45 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: <Widget>[
-                      Icon(
-                        _exec.isRecording.value
-                            ? Icons.fiber_manual_record
-                            : Icons.videocam_off_outlined,
-                        size: 16,
-                        color: _exec.isRecording.value
-                            ? AppColors.sevCritical
-                            : AppColors.textTertiary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _exec.isRecording.value
-                            ? 'Recording active'
-                            : 'Recording inactive',
-                        style: AppTypography.caption,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: AppSpacing.xs,
+                      children: <Widget>[
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              _exec.isRecording.value
+                                  ? Icons.fiber_manual_record
+                                  : Icons.videocam_off_outlined,
+                              size: 16,
+                              color: _exec.isRecording.value
+                                  ? AppColors.sevCritical
+                                  : AppColors.textTertiary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _exec.isRecording.value
+                                    ? 'Recording active'
+                                    : 'Recording inactive',
+                                style: AppTypography.caption,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
                           'Screen: ${_exec.currentScreen.value}',
                           style: AppTypography.monoSm,
-                          textAlign: TextAlign.end,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
