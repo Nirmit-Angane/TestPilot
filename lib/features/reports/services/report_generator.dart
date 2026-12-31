@@ -34,7 +34,7 @@ class ReportGenerator {
       '${s.confirmedBugs + s.suspectedBugs} '
       '(${s.confirmedBugs} confirmed, ${s.suspectedBugs} not yet confirmed)';
 
-  /// Generates a complete 19-section Markdown QA report for [session].
+  /// Generates the Markdown QA report for [session].
   static String generateMarkdown(TestSession session) {
     final summary = session.summary;
     final allCases = session.scenarios
@@ -63,7 +63,7 @@ class ReportGenerator {
             : '**Generated from recorded native TestPilot session evidence.**',
       )
       ..writeln()
-      ..writeln('## 1. Session Information')
+      ..writeln('## Session Information')
       ..writeln('- **Status:** ${session.status}')
       ..writeln('- **Started At:** ${_date(session.startedAt)}')
       ..writeln(
@@ -71,7 +71,7 @@ class ReportGenerator {
       )
       ..writeln('- **Testing Depth:** ${session.depth.label} (${session.depth.maxSteps} max steps)')
       ..writeln()
-      ..writeln('## 2. Target Application Information')
+      ..writeln('## Target Application Information')
       ..writeln('- **App Name:** ${session.app.appName}')
       ..writeln('- **Package Name:** `${session.app.packageName}`')
       ..writeln('- **Version:** ${session.app.versionName}')
@@ -83,45 +83,49 @@ class ReportGenerator {
             : '',
       )
       ..writeln()
-      ..writeln('## 3. Testing Objective')
-      ..writeln(session.objective.isEmpty ? '_No objective provided._' : session.objective)
-      ..writeln()
-      ..writeln('## 4. Testing Environment')
+      ..write(
+        session.objective.isEmpty
+            ? ''
+            : '## Testing Objective\n${session.objective}\n\n',
+      )
+      ..writeln('## Testing Environment')
       ..writeln('- **Environment:** ${session.environment}')
-      ..writeln(
-        '- **Categories:** ${session.categories.map((TestCategory c) => c.label).join(', ')}',
+      ..write(
+        session.categories.isEmpty
+            ? ''
+            : '- **Categories:** ${session.categories.map((TestCategory c) => c.label).join(', ')}\n',
       )
       ..writeln()
-      ..writeln('## 5. Test Execution Summary')
+      ..writeln('## Test Execution Summary')
       ..writeln('| Metric | Value |')
       ..writeln('|---|---|')
-      ..writeln('| Scenarios | ${summary.totalScenarios} |')
-      ..writeln('| Total Test Cases | ${summary.totalCases} |')
-      ..writeln('| Passed Test Cases | ${summary.passedCases} |')
-      ..writeln('| Failed Test Cases | ${summary.failedCases} |')
-      ..writeln('| Skipped / Not Executed | ${summary.skippedCases + summary.notExecutedCases} |')
+      ..write(
+        allCases.isEmpty
+            ? ''
+            : '| Scenarios | ${summary.totalScenarios} |\n'
+                  '| Total Test Cases | ${summary.totalCases} |\n'
+                  '| Passed Test Cases | ${summary.passedCases} |\n'
+                  '| Failed Test Cases | ${summary.failedCases} |\n'
+                  '| Skipped / Not Executed | ${summary.skippedCases + summary.notExecutedCases} |\n',
+      )
       ..writeln('| Executed Steps | ${summary.totalSteps} |')
       ..writeln('| Bugs | ${_bugCount(summary)} |')
       ..writeln('| Accessibility Findings | ${summary.a11yIssues} |')
       ..writeln('| Screens Visited | ${summary.screensVisited} |')
       ..writeln('| Duration (s) | ${summary.durationSeconds} |')
-      ..writeln()
-      ..writeln('## 6. Passed Test Cases');
+      ..writeln();
 
-    if (passedCases.isEmpty) {
-      buf.writeln('_No passed test cases recorded._');
-    } else {
+    if (passedCases.isNotEmpty) {
+      buf.writeln('## Passed Test Cases');
       for (final tc in passedCases) {
         buf.writeln('- **[Passed]** ${tc.title} — Expected: ${tc.expectedResult}');
       }
     }
 
-    buf
-      ..writeln()
-      ..writeln('## 7. Failed Test Cases');
-    if (failedCases.isEmpty) {
-      buf.writeln('_No failed test cases recorded._');
-    } else {
+    if (failedCases.isNotEmpty) {
+      buf
+        ..writeln()
+        ..writeln('## Failed Test Cases');
       for (final tc in failedCases) {
         buf.writeln(
           '- **[Confirmed failure]** ${tc.title} — Actual: ${tc.actualResult.isEmpty ? 'Failure recorded' : tc.actualResult}',
@@ -143,7 +147,7 @@ class ReportGenerator {
 
     buf
       ..writeln()
-      ..writeln('## 8. Detected Bugs & Severity Classification');
+      ..writeln('## Detected Bugs & Severity Classification');
     if (session.bugs.isEmpty) {
       buf.writeln('_No bugs detected during this session._');
     } else {
@@ -175,46 +179,38 @@ class ReportGenerator {
       }
     }
 
-    buf
-      ..writeln('## 9. Evidence & Screenshots')
-      ..writeln(
-        session.evidence.isEmpty
-            ? '_No external screenshot or video files captured._'
-            : session.evidence
-                .map(
-                  (TestEvidence ev) =>
-                      '- `[${ev.kind}]` `${_fileName(ev.filePath)}` (${ev.timestampSeconds}s) — ${ev.caption}',
-                )
-                .join('\n'),
-      )
-      ..writeln()
-      ..writeln('## 10. Accessibility Findings')
-      ..writeln(
-        session.a11yIssues.isEmpty
-            ? '_No accessibility issues recorded._'
-            : session.a11yIssues.map((String s) => '- ${plainNames(s)}').join('\n'),
-      )
-      ..writeln()
-      ..writeln('## 11. AI Observations (Requiring Manual Verification)')
-      ..writeln(
-        session.aiObservations.isEmpty
-            ? '_None recorded._'
-            : session.aiObservations.map((String s) => '- $s').join('\n'),
-      )
-      ..writeln()
-      ..writeln('## 12. Recommendations')
-      ..writeln(
-        session.recommendations.isEmpty
-            ? '- Review confirmed failures and reproduction steps above before release.'
-            : session.recommendations.map((String s) => '- $s').join('\n'),
-      )
-      ..writeln()
-      ..writeln('## 13. Final Summary')
-      ..writeln(
-        'The test ended with **bugs: ${_bugCount(summary)}** '
-        'and **${summary.totalSteps} executed step(s)** '
-        'across **${summary.screensVisited} screen(s)**.',
-      );
+    void section(String title, Iterable<String> lines) {
+      if (lines.isEmpty) return;
+      buf
+        ..writeln('## $title')
+        ..writeln(lines.join('\n'))
+        ..writeln();
+    }
+
+    section(
+      'Evidence & Screenshots',
+      session.evidence.map(
+        (TestEvidence ev) =>
+            '- `[${ev.kind}]` `${_fileName(ev.filePath)}` (${ev.timestampSeconds}s) — ${ev.caption}',
+      ),
+    );
+    section(
+      'Accessibility Findings',
+      session.a11yIssues.map((String s) => '- ${plainNames(s)}'),
+    );
+    section(
+      'AI Observations (Requiring Manual Verification)',
+      session.aiObservations.map((String s) => '- $s'),
+    );
+    section(
+      'Recommendations',
+      session.recommendations.map((String s) => '- $s'),
+    );
+    section('Final Summary', <String>[
+      'The test ended with **bugs: ${_bugCount(summary)}** '
+          'and **${summary.totalSteps} executed step(s)** '
+          'across **${summary.screensVisited} screen(s)**.',
+    ]);
 
     return buf.toString();
   }
@@ -308,10 +304,11 @@ class ReportGenerator {
             style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
           ),
           pw.SizedBox(height: 8),
-          pw.Text(
-            'Objective: ${session.objective}',
-            style: const pw.TextStyle(fontSize: 10),
-          ),
+          if (session.objective.isNotEmpty)
+            pw.Text(
+              'Objective: ${session.objective}',
+              style: const pw.TextStyle(fontSize: 10),
+            ),
           pw.SizedBox(height: 14),
           pw.Text(
             'Execution Summary',
@@ -321,12 +318,14 @@ class ReportGenerator {
           pw.TableHelper.fromTextArray(
             headers: const <String>['Metric', 'Count'],
             data: <List<String>>[
-              <String>['Scenarios', '${summary.totalScenarios}'],
-              <String>['Passed Cases', '${summary.passedCases}'],
-              <String>['Failed Cases', '${summary.failedCases}'],
-              <String>[
-                'Not Executed / Skipped',
-                '${summary.notExecutedCases + summary.skippedCases}',
+              if (summary.totalCases > 0) ...<List<String>>[
+                <String>['Scenarios', '${summary.totalScenarios}'],
+                <String>['Passed Cases', '${summary.passedCases}'],
+                <String>['Failed Cases', '${summary.failedCases}'],
+                <String>[
+                  'Not Executed / Skipped',
+                  '${summary.notExecutedCases + summary.skippedCases}',
+                ],
               ],
               <String>['Executed Steps', '${summary.totalSteps}'],
               <String>['Bugs', _bugCount(summary)],

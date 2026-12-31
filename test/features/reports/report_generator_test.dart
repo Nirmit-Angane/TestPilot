@@ -114,6 +114,14 @@ void main() {
       expect(String.fromCharCodes(bytes.take(5)), equals('%PDF-'));
     });
 
+    test('UI-112: empty sections are left out', () {
+      final md = ReportGenerator.generateMarkdown(buildSampleSession());
+      expect(md, isNot(contains('## Evidence')));
+      expect(md, isNot(contains('## Accessibility Findings')));
+      expect(md, isNot(contains('## Recommendations')));
+      expect(md, isNot(contains('\n> ')));
+    });
+
     test('TestSession.summary computes exact counts', () {
       final session = buildSampleSession();
       final summary = session.summary;
