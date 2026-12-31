@@ -72,10 +72,10 @@ class _SessionVideoPlayerCardState extends State<SessionVideoPlayerCard> {
         _controller = ctrl;
         _loadError = null;
       });
-    } catch (e) {
+    } catch (_) {
       await ctrl.dispose();
       if (mounted) {
-        setState(() => _loadError = 'Unable to load recording: $e');
+        setState(() => _loadError = 'This video could not be played.');
       }
     }
   }
@@ -116,23 +116,12 @@ class _SessionVideoPlayerCardState extends State<SessionVideoPlayerCard> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      // Bug clips are written as clip_<bug id>.mp4.
-                      fileName.startsWith('clip_')
-                          ? 'Bug video'
-                          : 'Session recording',
-                      style: AppTypography.titleSm,
-                    ),
-                    Text(
-                      fileName,
-                      style: AppTypography.monoSm,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                child: Text(
+                  // Bug clips are written as clip_<bug id>.mp4.
+                  fileName.startsWith('clip_')
+                      ? 'Bug video'
+                      : 'Session recording',
+                  style: AppTypography.titleSm,
                 ),
               ),
               if (widget.onOpenFullReplay != null)

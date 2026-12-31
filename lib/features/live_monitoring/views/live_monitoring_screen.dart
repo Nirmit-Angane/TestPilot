@@ -188,10 +188,6 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Session: ${_exec.sessionId.value}',
-                    style: AppTypography.monoSm,
-                  ),
                   if (_exec.sessionStatus.value ==
                       TestExecutionController.otpStatus)
                     Text(
@@ -327,7 +323,7 @@ class _LiveMonitoringScreenState extends State<LiveMonitoringScreen> {
             if (_exec.timelineSteps.isEmpty)
               TpCard(
                 child: Text(
-                  'Waiting for backend events on testpilot/events...',
+                  'Waiting for the first step',
                   style: AppTypography.bodyMd,
                 ),
               )
