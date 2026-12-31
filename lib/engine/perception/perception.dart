@@ -31,7 +31,11 @@ class PerceptionEngine {
       final hint = _trimOrNull(item['hint']?.toString());
       final resId = _trimOrNull(item['resId']?.toString());
       final className = item['className']?.toString() ?? '';
-      final label = _truncate(text ?? contentDesc ?? hint ?? '', maxLabelLength);
+      // A field's text is what was typed into it, so its hint names it first.
+      final name = item['editable'] == true
+          ? hint ?? contentDesc ?? text
+          : text ?? contentDesc ?? hint;
+      final label = _truncate(name ?? '', maxLabelLength);
 
       final clickable = item['clickable'] == true;
       final longClickable = item['longClickable'] == true;
