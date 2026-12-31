@@ -300,7 +300,7 @@ class ReportGenerator {
             style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
           ),
           pw.Text(
-            'Version: ${session.app.versionName} • Depth: ${session.depth.label} • Environment: ${session.environment}',
+            'Version: ${session.app.versionName} | Depth: ${session.depth.label} | Environment: ${session.environment}',
             style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
           ),
           pw.SizedBox(height: 8),
@@ -364,7 +364,7 @@ class ReportGenerator {
                           ),
                         ),
                         pw.Text(
-                          '${bug.severity} • ${bug.verificationStatus}',
+                          '${bug.severity} - ${bug.verificationStatus}',
                           style: const pw.TextStyle(
                             fontSize: 9,
                             color: PdfColors.red700,
