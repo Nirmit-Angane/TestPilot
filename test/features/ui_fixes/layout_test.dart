@@ -59,7 +59,11 @@ TestExecutionController _liveRun() {
 }
 
 /// A state with one finished run of a long-named app.
-TestPilotStateService _stateWithRun(String status, {bool bug = false}) {
+TestPilotStateService _stateWithRun(
+  String status, {
+  bool bug = false,
+  String objective = 'Test signup and form validation',
+}) {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final state = Get.put(
     TestPilotStateService(
@@ -80,7 +84,7 @@ TestPilotStateService _stateWithRun(String status, {bool bug = false}) {
         minSdk: 30,
         isInstalled: true,
       ),
-      objective: 'Test signup and form validation',
+      objective: objective,
       depth: TestDepth.quick,
       categories: const <TestCategory>[],
       environment: '',
@@ -421,5 +425,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No video for this bug'), findsOneWidget);
+  });
+
+  test('UI-126: an explore run is not labelled Goal', () {
+    final state = _stateWithRun('completed', objective: 'Autonomous exploration');
+    expect(state.testRuns.single.modeLabel, 'Explore');
   });
 }

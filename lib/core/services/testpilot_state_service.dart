@@ -408,7 +408,13 @@ class TestPilotStateService extends GetxService {
       dateGroup: dateGroup,
       modeLabel: session.scenarios.isNotEmpty
           ? 'AI Plan'
-          : (session.objective.trim().isNotEmpty ? 'Goal' : session.depth.label),
+          // An "Explore everything" run is saved with this filler objective.
+          : (const <String>[
+                  '',
+                  'Autonomous exploration',
+                ].contains(session.objective.trim())
+                ? 'Explore'
+                : 'Goal'),
       goal: session.objective.trim().isNotEmpty
           ? session.objective.trim()
           : 'Autonomous exploration',
