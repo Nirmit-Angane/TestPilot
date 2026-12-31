@@ -128,6 +128,8 @@ class TestReportScreen extends StatelessWidget {
             ),
           ),
           body: Column(
+            // Without this the numbers row is centred, off the page margin.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
                 padding: const EdgeInsets.fromLTRB(

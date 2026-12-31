@@ -327,4 +327,13 @@ void main() {
     expect(label.didExceedMaxLines, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('UI-109: the report numbers start at the page margin', (
+    tester,
+  ) async {
+    _stateWithRun('completed').selectedRunId.value = 's1';
+    await tester.pumpWidget(_app(const TestReportScreen()));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('0 bugs')).dx, 20);
+  });
 }
