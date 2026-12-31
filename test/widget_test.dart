@@ -204,7 +204,7 @@ void main() {
 
     expect(find.text('MyShop 2.0.1'), findsWidgets);
     expect(find.text('Tested: Test login and checkout flow'), findsOneWidget);
-    expect(find.text('1 bug'), findsOneWidget);
+    expect(find.text('1 bug'), findsNWidgets(2));
     expect(find.text('2 steps'), findsOneWidget);
 
     await tester.tap(find.text('MyShop 2.0.1').first);
