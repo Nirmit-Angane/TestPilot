@@ -158,6 +158,42 @@ void main() {
     expect(screen.elements.single.label, 'Email');
   });
 
+  test('tapping again while the error already shows is not a dead button', () {
+    List<BugReport> dead(String message) {
+      final screen = PerceptionEngine.fromRawSnapshot(<String, dynamic>{
+        'packageName': _app,
+        'nodes': <Object?>[
+          for (final label in <String>[message, 'Login'])
+            <String, Object?>{
+              'nodeId': label,
+              'text': label,
+              'clickable': label == 'Login',
+              'bounds': <String, int>{'left': 0, 'top': 0, 'right': 900, 'bottom': 90},
+            },
+        ],
+      });
+      return OracleRunner()
+          .evaluate(
+            before: screen,
+            after: screen,
+            lastAction: ProposedAction(
+              actionType: ExplorerActionType.tap,
+              element: screen.elements.last,
+              reason: 'tap',
+            ),
+            lastResult: const ActionResult(ok: true, durationMs: 1),
+            targetPackage: _app,
+            recentSteps: const <String>[],
+            reportedFingerprints: <String>{},
+          )
+          .where((b) => b.title.startsWith('Unresponsive'))
+          .toList();
+    }
+
+    expect(dead('Invalid credentials'), isEmpty);
+    expect(dead('Welcome'), hasLength(1));
+  });
+
   test('a crashed app is a crash, not a blank screen', () async {
     final bugs = await _run(blankReads: 3, thenGone: true);
     expect(bugs.map((b) => b.severity), contains('Critical'));

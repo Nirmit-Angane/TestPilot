@@ -2,6 +2,11 @@ import '../../../core/models/qa_models.dart';
 import '../perception/screen_model.dart';
 import '../explorer/explorer.dart';
 
+final RegExp _refusal = RegExp(
+  r'invalid|incorrect|wrong|required|must |try again',
+  caseSensitive: false,
+);
+
 /// Automated bug detectors run after each step in [SessionLoop].
 class OracleRunner {
   static final RegExp _errorWords = RegExp(
@@ -172,6 +177,10 @@ class OracleRunner {
         before.imeVisible == after.imeVisible &&
         before.elements.length == after.elements.length &&
         !before.traits.hasDialog &&
+        // The same error shown again means the button did answer.
+        !after.elements.any(
+          (e) => !e.editable && _refusal.hasMatch(e.label),
+        ) &&
         lastAction.element != null &&
         lastAction.element!.label.isNotEmpty) {
       final fingerprint =
