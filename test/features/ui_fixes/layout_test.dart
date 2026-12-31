@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:testpilot/features/video_replay/video_clip_player_screen.dart';
 import 'package:testpilot/core/constants/channel_constants.dart';
 import 'package:testpilot/core/database/testpilot_database.dart';
 import 'package:testpilot/features/live_monitoring/views/live_monitoring_screen.dart';
@@ -411,4 +412,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('UI-019: a missing clip says there is no video', (tester) async {
+    await tester.pumpWidget(_app(const Scaffold()));
+    Get.to<void>(
+      () => const VideoClipPlayerScreen(),
+      arguments: '/no/such/clip_b1.mp4',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No video for this bug'), findsOneWidget);
+  });
 }

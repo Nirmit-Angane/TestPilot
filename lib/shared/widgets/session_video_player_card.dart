@@ -187,11 +187,12 @@ class _SessionVideoPlayerCardState extends State<SessionVideoPlayerCard> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Text(
-                  '${_fmt(ctrl.value.position)} / ${_fmt(ctrl.value.duration)}',
-                  style: AppTypography.monoSm,
+                Expanded(
+                  child: Text(
+                    '${_fmt(ctrl.value.position)} / ${_fmt(ctrl.value.duration)}',
+                    style: AppTypography.monoSm,
+                  ),
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () async {
                     _halfSpeed = !_halfSpeed;
