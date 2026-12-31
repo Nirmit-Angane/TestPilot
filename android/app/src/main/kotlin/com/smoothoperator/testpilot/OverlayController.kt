@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -76,7 +77,8 @@ class OverlayController(
         ).apply {
             gravity = Gravity.TOP or Gravity.END
             x = (12 * density).toInt()
-            y = (120 * density).toInt()
+            // Below the header, so it does not cover status text.
+            y = (service.resources.displayMetrics.heightPixels * 0.6).toInt()
         }
 
         var initialY = 0
@@ -104,6 +106,32 @@ class OverlayController(
             overlayView = container
         } catch (_: Throwable) {
             overlayView = null
+        }
+    }
+
+    /**
+     * Runs [tap] with the bubble out of the way if it covers that point, so a
+     * tap by position never presses STOP. Main thread only: remove and add are
+     * immediate there, a flag change would wait for the blocked looper.
+     */
+    fun <T> letThrough(x: Float, y: Float, tap: () -> T): T {
+        val view = overlayView ?: return tap()
+        val at = IntArray(2).also { view.getLocationOnScreen(it) }
+        val covers = x >= at[0] && x <= at[0] + view.width &&
+            y >= at[1] && y <= at[1] + view.height
+        if (!covers) return tap()
+        val params = view.layoutParams
+        windowManager.removeViewImmediate(view)
+        // ponytail: fixed wait for the input system to drop the window.
+        SystemClock.sleep(100L)
+        try {
+            return tap()
+        } finally {
+            try {
+                windowManager.addView(view, params)
+            } catch (_: Throwable) {
+                overlayView = null
+            }
         }
     }
 

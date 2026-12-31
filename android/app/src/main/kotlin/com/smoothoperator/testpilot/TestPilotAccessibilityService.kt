@@ -412,7 +412,10 @@ class TestPilotAccessibilityService : AccessibilityService() {
         return actionResult(ok, error, startMs, usedFallback)
     }
 
-    fun tapAt(x: Float, y: Float): Boolean {
+    fun tapAt(x: Float, y: Float): Boolean =
+        overlayController?.letThrough(x, y) { dispatchTap(x, y) } ?: dispatchTap(x, y)
+
+    private fun dispatchTap(x: Float, y: Float): Boolean {
         val path = Path().apply { moveTo(x, y) }
         val stroke = GestureDescription.StrokeDescription(path, 0L, 60L)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
