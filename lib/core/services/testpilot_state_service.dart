@@ -385,7 +385,7 @@ class TestPilotStateService extends GetxService {
         ? session.status
         : null;
     final statusLabel = neverStarted
-        ? 'Did not run'
+        ? 'Not started'
         : endReason != null ? 'Completed' : switch (session.status.toLowerCase()) {
       'completed' => 'Completed',
       'stopped' => 'Stopped',

@@ -220,7 +220,7 @@ class TestRunRecord {
   final String? endReason;
 
   int get bugCount => bugs.length;
-  bool get didNotRun => statusLabel == 'Did not run';
+  bool get didNotRun => statusLabel == 'Not started';
 
   /// One-word result. Only a run that really ran can read 'No bugs'.
   String get resultLabel {

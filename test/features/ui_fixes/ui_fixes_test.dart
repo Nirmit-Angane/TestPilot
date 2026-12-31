@@ -153,7 +153,7 @@ void main() {
     expect(db.saves, 0);
     expect(state.testRuns, isEmpty);
 
-    // A run saved with no actions reads 'Did not run'.
+    // A run saved with no actions reads 'Not started'.
     state.upsertRunFromSession(
       TestSession(
         id: 's1',
@@ -170,7 +170,7 @@ void main() {
         evidence: const <TestEvidence>[],
       ),
     );
-    expect(state.testRuns.single.resultLabel, 'Did not run');
+    expect(state.testRuns.single.resultLabel, 'Not started');
     expect(state.testRuns.single.passed, isFalse);
     exec.onClose();
   });

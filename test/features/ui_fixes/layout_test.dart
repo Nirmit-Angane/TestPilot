@@ -170,7 +170,7 @@ void main() {
   ]) {
     testWidgets('UI-105: $name fits 320 dp at text scale 2.0', (tester) async {
       _smallPhone(tester);
-      // 'Did not run' is the longest result badge.
+      // 'Not started' is the longest result badge.
       _stateWithRun('not_run').hasActiveTest.value = false;
       await tester.pumpWidget(_app(screen));
       await tester.pumpAndSettle();
