@@ -101,6 +101,8 @@ void main() {
       expect(md, contains('Crash on 70-char name'));
       expect(md, contains('Confirmed failure'));
       expect(md, contains('19.0 s'));
+      // UI-112: a date a person can read.
+      expect(md, matches(RegExp(r'Started At:\*\* \d{1,2} [A-Z][a-z]{2} \d{4}, \d\d:\d\d\n')));
     });
 
     test('generatePdf produces non-empty valid PDF bytes', () async {

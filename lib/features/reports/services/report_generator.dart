@@ -18,6 +18,17 @@ class ReportGenerator {
   /// Reports are shared, so they never carry a private path.
   static String _fileName(String path) => path.split(RegExp(r'[/\\]')).last;
 
+  static const List<String> _months = <String>[
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  /// `31 Dec 2026, 14:05`
+  static String _date(DateTime d) =>
+      '${d.day} ${_months[d.month - 1]} ${d.year}, '
+      '${d.hour.toString().padLeft(2, '0')}:'
+      '${d.minute.toString().padLeft(2, '0')}';
+
   /// The app counts every one of these as a bug, so the total comes first.
   static String _bugCount(TestSummary s) =>
       '${s.confirmedBugs + s.suspectedBugs} '
@@ -54,9 +65,9 @@ class ReportGenerator {
       ..writeln()
       ..writeln('## 1. Session Information')
       ..writeln('- **Status:** ${session.status}')
-      ..writeln('- **Started At:** ${session.startedAt.toIso8601String()}')
+      ..writeln('- **Started At:** ${_date(session.startedAt)}')
       ..writeln(
-        '- **Ended At:** ${session.endedAt?.toIso8601String() ?? 'In progress'}',
+        '- **Ended At:** ${session.endedAt == null ? 'In progress' : _date(session.endedAt!)}',
       )
       ..writeln('- **Testing Depth:** ${session.depth.label} (${session.depth.maxSteps} max steps)')
       ..writeln()
