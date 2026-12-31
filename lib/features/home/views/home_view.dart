@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/plain_text.dart';
 import '../../../shared/models/app_models.dart';
 import '../../../shared/widgets/testpilot_logo.dart';
 import '../../../shared/widgets/tp_badges.dart';
@@ -396,10 +397,10 @@ class _LastTestSummaryCard extends StatelessWidget {
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.sm,
             children: <Widget>[
-              _StatPill(value: '${run.bugCount} bugs', highlight: run.bugCount > 0),
-              _StatPill(value: '${run.stepsCompleted} steps'),
+              _StatPill(value: plural(run.bugCount, 'bug'), highlight: run.bugCount > 0),
+              _StatPill(value: plural(run.stepsCompleted, 'step')),
               _StatPill(value: '${run.durationLabel} duration'),
-              _StatPill(value: '${run.screensFound} screens'),
+              _StatPill(value: plural(run.screensFound, 'screen')),
             ],
           ),
           if (run.bugs.isNotEmpty) ...<Widget>[

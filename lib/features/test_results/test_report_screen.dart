@@ -8,6 +8,7 @@ import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/plain_text.dart';
 import '../../shared/models/app_models.dart';
 import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_buttons.dart';
@@ -146,7 +147,7 @@ class TestReportScreen extends StatelessWidget {
                       style: AppTypography.labelMd,
                     ),
                     Text(
-                      '${run.stepsCompleted} steps',
+                      plural(run.stepsCompleted, 'step'),
                       style: AppTypography.monoSm,
                     ),
                     Text(
@@ -154,7 +155,7 @@ class TestReportScreen extends StatelessWidget {
                       style: AppTypography.monoSm,
                     ),
                     Text(
-                      '${run.screensFound} screens',
+                      plural(run.screensFound, 'screen'),
                       style: AppTypography.monoSm,
                     ),
                   ],
@@ -377,7 +378,7 @@ class _ScreensTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '${run.screensFound} distinct screens visited',
+                  '${plural(run.screensFound, 'distinct screen')} visited',
                   style: AppTypography.titleSm,
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -416,7 +417,7 @@ class _PerformanceTab extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  '${run.stepsCompleted} steps in ${run.durationLabel} • ${run.screensFound} screens',
+                  '${plural(run.stepsCompleted, 'step')} in ${run.durationLabel} • ${plural(run.screensFound, 'screen')}',
                   style: AppTypography.monoSm,
                 ),
               ],

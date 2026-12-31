@@ -6,6 +6,7 @@ import '../../core/services/testpilot_state_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/plain_text.dart';
 import '../../shared/models/app_models.dart';
 import '../../shared/widgets/tp_badges.dart';
 import '../../shared/widgets/tp_cards.dart';
@@ -125,7 +126,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${run.modeLabel} • ${run.durationLabel} • ${run.stepsCompleted} steps',
+                          '${run.modeLabel} • ${run.durationLabel} • ${plural(run.stepsCompleted, 'step')}',
                           style: AppTypography.monoSm,
                         ),
                       ],
