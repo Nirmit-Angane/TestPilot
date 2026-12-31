@@ -16,6 +16,7 @@ Future<List<BugReport>> _run({
   required int blankReads,
   bool startsBlank = false,
   bool thenGone = false,
+  String goneTo = 'com.android.launcher',
 }) async {
   var left = startsBlank ? blankReads : 0;
   var gone = false;
@@ -30,7 +31,7 @@ Future<List<BugReport>> _run({
               if (thenGone && blank && left == 0) gone = true;
               if (gone && !blank) {
                 return <String, Object?>{
-                  'packageName': 'com.android.launcher',
+                  'packageName': goneTo,
                   'nodes': <Object?>[
                     <String, Object?>{
                       'nodeId': 'l_1',
@@ -144,6 +145,16 @@ void main() {
     final bugs = await _run(blankReads: 3, thenGone: true);
     expect(bugs.map((b) => b.severity), contains('Critical'));
     expect(bugs.where((b) => b.title.startsWith('Blank screen')), isEmpty);
+  });
+
+  test('a crash that drops back to TestPilot is a crash', () async {
+    final bugs = await _run(
+      blankReads: 3,
+      thenGone: true,
+      goneTo: 'com.smoothoperator.testpilot',
+    );
+    expect(bugs.map((b) => b.title).first, startsWith('App closed unexpectedly'));
+    expect(bugs.first.severity, 'Critical');
   });
 
   test('NEW-02: a blank screen at app start is not', () async {

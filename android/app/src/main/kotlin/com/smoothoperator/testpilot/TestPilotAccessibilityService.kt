@@ -222,6 +222,7 @@ class TestPilotAccessibilityService : AccessibilityService() {
         var imeTop: Int? = null
         // Never assume the target: after a crash it would look like a blank app.
         var currentPkg = ""
+        var ownAppOnTop = false
 
         val currentWindows = windows
         if (currentWindows != null && currentWindows.isNotEmpty()) {
@@ -238,6 +239,11 @@ class TestPilotAccessibilityService : AccessibilityService() {
                 }
                 val root = window.root ?: continue
                 val rootPkg = root.packageName?.toString() ?: ""
+                if (rootPkg == packageName &&
+                    window.type == AccessibilityWindowInfo.TYPE_APPLICATION
+                ) {
+                    ownAppOnTop = true
+                }
                 if (rootPkg == packageName || rootPkg == "com.android.systemui") continue
 
                 val isAllowedDialogPkg = rootPkg == "android" ||
@@ -269,6 +275,9 @@ class TestPilotAccessibilityService : AccessibilityService() {
                 }
             }
         }
+
+        // A crashed app drops back to TestPilot. Say so, but never read our own nodes.
+        if (roots.isEmpty() && ownAppOnTop) currentPkg = packageName
 
         val serialized = NodeSerializer.serialize(roots, screenWidth, screenHeight)
         lastNodeCache.clear()

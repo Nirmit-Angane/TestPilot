@@ -38,6 +38,8 @@ class SessionLoopCallbacks {
   final void Function(String reason)? onFinished;
 }
 
+const String _ownPackage = 'com.smoothoperator.testpilot';
+
 /// Pure-Dart autonomous testing loop:
 /// Perceive -> Locate -> Check Oracles -> Decide -> SafetyGuard -> Act -> Settle -> Log.
 class SessionLoop {
@@ -167,6 +169,10 @@ class SessionLoop {
           r'launcher|home|systemui',
           caseSensitive: false,
         ).hasMatch(screen.packageName);
+        // Android shows the app behind a crashed one, which is usually us.
+        // ponytail: opening TestPilot by hand mid-run looks the same as a crash.
+        final backToUs = screen.packageName == _ownPackage;
+        final closed = launcherLike || backToUs;
 
         if (wasInTarget && !weCausedIt) {
           if (previousAction?.element != null) {
@@ -184,26 +190,27 @@ class SessionLoop {
                         sessionStartMs) /
                     1000.0)
                 .clamp(0.0, 86400.0);
-            final shot = await _tryCaptureScreenshot();
+            final shot = backToUs ? null : await _tryCaptureScreenshot();
             callbacks.onBug?.call(
               BugReport(
                 id: 'bug_${DateTime.now().millisecondsSinceEpoch}_exit',
-                title: launcherLike
+                title: closed
                     ? 'App closed unexpectedly on ${previousScreen.title}'
                     : 'App left unexpectedly to ${screen.packageName}',
                 description: masker.mask(
-                  'After "${previousAction?.description ?? 'an action'}" the target app was no longer in the foreground (now ${screen.packageName}).',
+                  'After "${previousAction?.description ?? 'an action'}" the target app was no longer in the foreground.',
                 ),
-                severity: launcherLike ? 'Critical' : 'Medium',
+                severity: closed ? 'Critical' : 'Medium',
                 screenName: previousScreen.title,
                 reproductionSteps: masker.maskAll(recentStepDescriptions),
                 expectedResult: 'App stays open and completes the action.',
-                actualResult:
-                    'Foreground app changed to ${screen.packageName}.',
+                actualResult: closed
+                    ? 'The app closed.'
+                    : 'Foreground app changed to ${screen.packageName}.',
                 screenshotPath: shot,
                 videoTimestamp: elapsedSec,
-                confidence: launcherLike ? 0.9 : 0.6,
-                verificationStatus: (launcherLike
+                confidence: closed ? 0.9 : 0.6,
+                verificationStatus: (closed
                         ? VerificationStatus.confirmedFailure
                         : VerificationStatus.suspectedIssue)
                     .label,
