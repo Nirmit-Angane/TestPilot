@@ -28,12 +28,13 @@ const _app = TargetApp(
   version: '1.0',
 );
 
-TestPilotStateService _putState() {
+TestPilotStateService _putState({TestPilotDatabase? database}) {
   final bridge = Get.put(NativeBridgeService(), permanent: true);
   return Get.put(
     TestPilotStateService(
       nativeBridge: bridge,
       storageService: StorageService(),
+      database: database,
     ),
     permanent: true,
   );
@@ -44,6 +45,9 @@ class _RecordingDb extends TestPilotDatabase {
 
   @override
   Future<void> saveSession(TestSession session) async => saves += 1;
+
+  @override
+  Future<void> deleteAllSessions() async {}
 }
 
 const _apk = ApkMetadata(
@@ -257,7 +261,7 @@ void main() {
   testWidgets('UI-003: deleting all data asks first', (
     WidgetTester tester,
   ) async {
-    final state = _putState();
+    final state = _putState(database: _RecordingDb());
     state.upsertRunFromSession(
       TestSession(
         id: 's1',
@@ -292,5 +296,10 @@ void main() {
     expect(state.testRuns, isEmpty);
     // Let the snackbar close.
     await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  test('UI-003: a failed delete is not reported as deleted', () async {
+    // The host has no sqflite, so the real database fails.
+    expect(await _putState().clearHistory(), isFalse);
   });
 }

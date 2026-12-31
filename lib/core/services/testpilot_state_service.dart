@@ -536,22 +536,24 @@ class TestPilotStateService extends GetxService {
     );
   }
 
-  Future<void> clearHistory() async {
+  /// False when something could not be deleted.
+  Future<bool> clearHistory() async {
+    try {
+      await _database.deleteAllSessions();
+    } catch (_) {
+      // Still saved, so keep them listed.
+      return false;
+    }
     testRuns.clear();
     sessionsById.clear();
     selectedRunId.value = '';
     selectedBugId.value = '';
     hasActiveTest.value = false;
-    try {
-      await _database.deleteAllSessions();
-    } catch (_) {
-      // Ignore on host tests without sqflite plugin.
-    }
-    await _deleteEvidenceFiles();
+    return _deleteEvidenceFiles();
   }
 
   /// Removes recordings, screenshots and the saved report file.
-  Future<void> _deleteEvidenceFiles() async {
+  Future<bool> _deleteEvidenceFiles() async {
     try {
       // filesDir/evidence is where the Kotlin side writes both.
       final support = await getApplicationSupportDirectory();
@@ -566,8 +568,9 @@ class TestPilotStateService extends GetxService {
           key: 'testpilot_cfg_test_$key',
         );
       }
+      return true;
     } catch (_) {
-      // No path_provider on host tests.
+      return false;
     }
   }
 }

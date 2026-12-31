@@ -336,11 +336,11 @@ class SettingsScreen extends StatelessWidget {
       action: 'Delete',
     );
     if (!ok) return;
-    await state.clearHistory();
-    tpSnack(
-      'Deleted',
-      'All local test data deleted.',
-    );
+    if (await state.clearHistory()) {
+      tpSnack('Deleted', 'All local test data deleted.');
+    } else {
+      tpSnack('Not deleted', 'Some test data could not be deleted. Try again.');
+    }
   }
 
   Future<void> _showEditProfileDialog(
