@@ -149,7 +149,6 @@ class BugDetailScreen extends StatelessWidget {
                         Text('Before', style: AppTypography.caption),
                         const SizedBox(height: 4),
                         Text(bug.screenName, style: AppTypography.labelLg),
-                        Text('Form filled', style: AppTypography.bodyMd),
                       ],
                     ),
                   ),
@@ -194,71 +193,59 @@ class BugDetailScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(bug.title, style: AppTypography.titleLg),
             const SizedBox(height: AppSpacing.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Text('Steps to reproduce', style: AppTypography.titleSm),
-                IconButton(
-                  onPressed: () {
-                    Clipboard.setData(
-                      ClipboardData(text: bug.stepsToReproduce.join('\n')),
-                    );
-                    tpSnack(
-                      'Copied',
-                      'Steps copied to clipboard.',
-                    );
-                  },
-                  icon: const Icon(Icons.content_copy, size: 18),
-                ),
-              ],
-            ),
-            ...bug.stepsToReproduce.asMap().entries.map((e) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '${e.key + 1}. ${e.value}',
-                  style: AppTypography.monoMd,
-                ),
-              );
-            }),
+            if (bug.stepsToReproduce.isNotEmpty) ...<Widget>[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text('Steps to reproduce', style: AppTypography.titleSm),
+                  IconButton(
+                    onPressed: () {
+                      Clipboard.setData(
+                        ClipboardData(text: bug.stepsToReproduce.join('\n')),
+                      );
+                      tpSnack(
+                        'Copied',
+                        'Steps copied to clipboard.',
+                      );
+                    },
+                    icon: const Icon(Icons.content_copy, size: 18),
+                  ),
+                ],
+              ),
+              ...bug.stepsToReproduce.asMap().entries.map((e) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '${e.key + 1}. ${e.value}',
+                    style: AppTypography.monoMd,
+                  ),
+                );
+              }),
+            ],
             const SizedBox(height: AppSpacing.lg),
             TpCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('Expected', style: AppTypography.caption),
-                  Text(
-                    bug.expected,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: AppColors.textPrimary,
+                  if (bug.expected.isNotEmpty) ...<Widget>[
+                    Text('Expected', style: AppTypography.caption),
+                    Text(
+                      bug.expected,
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text('Actual', style: AppTypography.caption),
-                  Text(
-                    bug.actual,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: AppColors.sevCritical,
+                  ],
+                  if (bug.actual.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Actual', style: AppTypography.caption),
+                    Text(
+                      bug.actual,
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.sevCritical,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TpCard(
-              color: AppColors.surface3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      const TpAiChip(),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text('What TestPilot thinks', style: AppTypography.titleSm),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(bug.aiHypothesis, style: AppTypography.bodyMd),
+                  ],
                 ],
               ),
             ),
@@ -270,11 +257,7 @@ class BugDetailScreen extends StatelessWidget {
                   Text('Device', style: AppTypography.titleSm),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    '${bug.deviceName} • ${bug.androidVersion} • App ${bug.appVersion}',
-                    style: AppTypography.monoSm,
-                  ),
-                  Text(
-                    'Free memory ${bug.freeMemory} • Temp ${bug.temperature} • Battery ${bug.battery}',
+                    '${bug.androidVersion} • App ${bug.appVersion}',
                     style: AppTypography.monoSm,
                   ),
                 ],
