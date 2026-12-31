@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/models/qa_models.dart';
+import '../../../core/utils/plain_text.dart';
 
 /// Generates structured Markdown (`testpilot-report.md`) and multi-page PDF QA
 /// reports strictly from recorded [TestSession] data and evidence.
@@ -137,14 +138,14 @@ class ReportGenerator {
     } else {
       for (final bug in session.bugs) {
         buf
-          ..writeln('### ${bug.title}')
+          ..writeln('### ${plainNames(bug.title)}')
           ..writeln('- **Severity:** ${bug.severity}')
           ..writeln('- **Verification Status:** ${bug.verificationStatus}')
           ..writeln('- **Confidence:** ${(bug.confidence * 100).round()}%')
-          ..writeln('- **Screen:** ${bug.screenName}')
-          ..writeln('- **Description:** ${bug.description}')
+          ..writeln('- **Screen:** ${plainNames(bug.screenName)}')
+          ..writeln('- **Description:** ${plainNames(bug.description)}')
           ..writeln('- **Expected Result:** ${bug.expectedResult}')
-          ..writeln('- **Actual Result:** ${bug.actualResult}')
+          ..writeln('- **Actual Result:** ${plainNames(bug.actualResult)}')
           ..writeln(
             '- **Screenshot:** ${bug.screenshotPath == null ? 'Unavailable' : _fileName(bug.screenshotPath!)}',
           )
@@ -156,7 +157,7 @@ class ReportGenerator {
           buf.writeln('  1. _No steps captured._');
         } else {
           for (var i = 0; i < bug.reproductionSteps.length; i++) {
-            buf.writeln('  ${i + 1}. ${bug.reproductionSteps[i]}');
+            buf.writeln('  ${i + 1}. ${plainNames(bug.reproductionSteps[i])}');
           }
         }
         buf.writeln();
@@ -180,7 +181,7 @@ class ReportGenerator {
       ..writeln(
         session.a11yIssues.isEmpty
             ? '_No accessibility issues recorded._'
-            : session.a11yIssues.map((String s) => '- $s').join('\n'),
+            : session.a11yIssues.map((String s) => '- ${plainNames(s)}').join('\n'),
       )
       ..writeln()
       ..writeln('## 11. AI Observations (Requiring Manual Verification)')
@@ -346,7 +347,7 @@ class ReportGenerator {
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: <pw.Widget>[
                         pw.Text(
-                          bug.title,
+                          plainNames(bug.title),
                           style: pw.TextStyle(
                             fontSize: 11,
                             fontWeight: pw.FontWeight.bold,
@@ -363,7 +364,7 @@ class ReportGenerator {
                     ),
                     pw.SizedBox(height: 4),
                     pw.Text(
-                      'Screen: ${bug.screenName}',
+                      'Screen: ${plainNames(bug.screenName)}',
                       style: const pw.TextStyle(fontSize: 9),
                     ),
                     pw.Text(
@@ -371,7 +372,7 @@ class ReportGenerator {
                       style: const pw.TextStyle(fontSize: 9),
                     ),
                     pw.Text(
-                      'Actual: ${bug.actualResult}',
+                      'Actual: ${plainNames(bug.actualResult)}',
                       style: const pw.TextStyle(fontSize: 9),
                     ),
                     if (bug.reproductionSteps.isNotEmpty) ...<pw.Widget>[
@@ -385,7 +386,7 @@ class ReportGenerator {
                       ),
                       ...bug.reproductionSteps.asMap().entries.map(
                             (e) => pw.Text(
-                              '${e.key + 1}. ${e.value}',
+                              '${e.key + 1}. ${plainNames(e.value)}',
                               style: const pw.TextStyle(fontSize: 9),
                             ),
                           ),
