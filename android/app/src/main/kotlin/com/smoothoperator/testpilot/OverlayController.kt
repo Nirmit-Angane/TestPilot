@@ -76,8 +76,7 @@ class OverlayController(
         ).apply {
             gravity = Gravity.TOP or Gravity.END
             x = (12 * density).toInt()
-            // Below the header, so it does not cover status text.
-            y = (service.resources.displayMetrics.heightPixels * 0.6).toInt()
+            y = (120 * density).toInt()
         }
 
         var initialY = 0
