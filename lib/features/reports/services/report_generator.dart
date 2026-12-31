@@ -52,7 +52,6 @@ class ReportGenerator {
       )
       ..writeln()
       ..writeln('## 1. Session Information')
-      ..writeln('- **Session ID:** `${session.id}`')
       ..writeln('- **Status:** ${session.status}')
       ..writeln('- **Started At:** ${session.startedAt.toIso8601String()}')
       ..writeln(
@@ -139,7 +138,6 @@ class ReportGenerator {
       for (final bug in session.bugs) {
         buf
           ..writeln('### ${bug.title}')
-          ..writeln('- **Bug ID:** `${bug.id}`')
           ..writeln('- **Severity:** ${bug.severity}')
           ..writeln('- **Verification Status:** ${bug.verificationStatus}')
           ..writeln('- **Confidence:** ${(bug.confidence * 100).round()}%')
@@ -201,7 +199,7 @@ class ReportGenerator {
       ..writeln()
       ..writeln('## 13. Final Summary')
       ..writeln(
-        'Session `${session.id}` completed with **bugs: ${_bugCount(summary)}** '
+        'The test ended with **bugs: ${_bugCount(summary)}** '
         'and **${summary.totalSteps} executed step(s)** '
         'across **${summary.screensVisited} screen(s)**.',
       );
@@ -275,15 +273,8 @@ class ReportGenerator {
             ),
           ),
           child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: pw.MainAxisAlignment.end,
             children: <pw.Widget>[
-              pw.Text(
-                'Session: ${session.id}',
-                style: const pw.TextStyle(
-                  fontSize: 9,
-                  color: PdfColors.grey600,
-                ),
-              ),
               pw.Text(
                 'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
                 style: const pw.TextStyle(

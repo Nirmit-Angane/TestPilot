@@ -64,7 +64,7 @@ class TestReportScreen extends StatelessWidget {
                 onPressed: () => attempt(() async {
                   await Printing.sharePdf(
                     bytes: await ReportGenerator.generatePdf(session),
-                    filename: 'testpilot-report-${session.id}.pdf',
+                    filename: 'testpilot-report.pdf',
                   );
                 }),
               ),

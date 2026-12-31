@@ -95,7 +95,8 @@ void main() {
       final md = ReportGenerator.generateMarkdown(session);
 
       expect(md, contains('# TestPilot QA Test Report'));
-      expect(md, contains('sess_123'));
+      // UI-106: the internal id means nothing to the reader.
+      expect(md, isNot(contains('sess_123')));
       expect(md, contains('BuggyShop'));
       expect(md, contains('Crash on 70-char name'));
       expect(md, contains('Confirmed failure'));
